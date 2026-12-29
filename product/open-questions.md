@@ -1,16 +1,22 @@
 # Open questions
 
-Questions about unclear or contradictory parts of the PRD (version 1.13). A person answers them. Q-01 to Q-58 are closed. Numbers are not reused.
+Questions about unclear or contradictory parts of the PRD (version 1.14). A person answers them. Q-01 to Q-61 are closed. Numbers are not reused.
 
 ## For slice 1
 
 Suggestions are only suggestions until a person answers.
 
-**Q-59. Which year do future dollars show for a phase?** ENJ-01 holds a phase level steady in today’s dollars for the whole phase. In future dollars it rises every year, but ENJ-08 asks for every number to switch, and doesn’t say which year’s figure to show.
-*Suggestion:* show the first year of each phase, and name that year beside the amount.
+**Q-62. Are the switches on question steps?** ENJ-08 says they change results only, so they don’t appear on question steps. Section 9 still says they are on every screen.
+*Suggestion:* ENJ-08 is right. Change section 9 to “On every result screen.”
 
-**Q-60. Do the two switches change what the couple types?** Section 9 says each switch updates every number on every screen. SET-04 takes yearly spending in today’s dollars, and SET-07 and SET-11 take Social Security and the mortgage as monthly amounts.
-*Suggestion:* monthly or yearly changes the spending and mortgage fields. Social Security stays monthly, as on the official statement. Future dollars changes results only.
+**Q-63. What happens when the first phase is removed?** SET-06 lets the couple remove phases, and says the lifestyle total is the amount for the first phase. It doesn’t say what the next phase gets when it moves up.
+*Suggestion:* the next phase starts in the retirement year and takes the lifestyle total (100%). The other phases keep their percentages.
 
-**Q-61. How are monthly amounts rounded, and must they add up?** ENJ-08’s example rounds to the nearest $100. Rounded one by one, Jordan and Lee’s sample active years give $9,700 planned and $11,800 possible, a difference of $2,100, but the $26,000 yearly extra rounds to $2,200 a month.
-*Suggestion:* round the two levels, and show the extra as the difference between the amounts on screen.
+**Q-64. What happens when the retirement year moves past the end of a phase?** The first phase starts in the retirement year (SET-06), but other dates stay as they are when that year changes (SET-19). A phase such as “Big trips” 2027–2028 would end before a 2030 retirement.
+*Suggestion:* keep the phase saved and ignore it, as SET-06 does for a phase after the plan’s last year. The next phase starts in the retirement year.
+
+**Q-65. With a custom pattern, what share of the extra does a new phase get, and where does a removed phase’s share go?** Named patterns set shares by position, but a custom pattern doesn’t (ENJ-02, SET-06).
+*Suggestion:* a new phase takes the share of the phase it was split from, and a removed phase’s share is dropped. The app then solves again.
+
+**Q-66. Can a later phase have a lifestyle amount when the first phase has $0?** SET-06 lets the couple type either an amount or a percentage of the lifestyle total. With a total of $0, an amount has no percentage.
+*Suggestion:* ask for a first-phase amount above $0 before an amount can be typed for a later phase.

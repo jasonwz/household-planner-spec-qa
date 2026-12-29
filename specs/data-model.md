@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.13, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.14, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -47,9 +47,9 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `yearlyLifestyle` | money | Amount for the first phase | required | 1 | SET-04, SET-06 |
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
 | `homeCountsTowardLegacy` | boolean | Main home only: the one still owned at the end of the plan | false | 1 | SET-14; the end rule is Added |
-| `phases` | list | Exactly 3 Phase records, in order | see Phase | 1 | SET-06 |
+| `phases` | list | 1 to 6 Phase records, in date order | the suggested phases in Assumptions | 1 | SET-06 |
 | `pattern` | choice | `funAndComfort`, `funFirst`, `even`, `custom` | `funAndComfort` | 1 | ENJ-02 |
-| `extraHorizonYears` | integer | 0 to 20 | 0 | 1 | RDY-02; range Added |
+| `chosenLastYear` | year | The last year of the plan, if the couple chose one. When chosen, at least `minimumHorizonYears` after `startYear`, and at most 99 after it | none. Empty means the app works it out | 1 | RDY-02, CAL-22; upper limit Added, from CAL-20 |
 | `people` | list | Exactly 2 Person records | required | 1 | SET-01 |
 | `accounts` | list | Account records | empty | 1 | SET-02 |
 | `largeExpenses` | list | LargeExpense records | empty | 1 | SET-20 |
@@ -58,21 +58,25 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `longTermCare` | record | One LongTermCare record | see LongTermCare | 1 | SET-13 |
 | `rothPlan` | record | One RothPlan record | none | 2 | CAL-15 |
 | `incomeFloor` | record | One IncomeFloor record | none | Add-on | FLR-01 |
-| `estimatedFields` | list | Paths of fields still using a default that the couple hasn't confirmed. This includes an optional field left empty to use a preset, such as `stockPercent`. Names are never listed. List records are identified by their `id`, such as `people[p1].claimingAge` for the person whose id is `p1`. Phases have no `id`, so they use their fixed order: `phases[1]` to `phases[3]` | set by the app | 1 | SET-18, section 10; format and empty fields Added |
+| `estimatedFields` | list | Paths of fields still using a default that the couple hasn't confirmed. This includes an optional field left empty to use a preset, such as `stockPercent`. Names are never listed. List records are identified by their `id`, such as `people[p1].claimingAge` for the person whose id is `p1`, or `phases[f2].lifestylePercent` for the phase whose id is `f2` | set by the app | 1 | SET-18, section 10; format and empty fields Added |
 
 Yearly amounts typed as monthly are multiplied by 12 before saving (Added).
 
 ## Phase
 
+A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The first starts in `retirementYear`, each later one starts the year after the one before it ends, and the last runs to the end of the plan. First years aren't saved.
+
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
-| `name` | text | | Active years, Slower years, Later years | 1 | Section 1 |
-| `lastYear` | year | Later than the phase before. Empty for the third phase only | the year before the older spouse turns 75, then 85 | 1 | SET-06 |
-| `lifestylePercent` | percent | 0 to 200. The first phase is always 100 | 100, 80, 70 | 1 | SET-06, section 8; range Added |
-| `shareOfExtra` | percent | 0 to 100 | 100, 50, 50 | 1 | ENJ-02, section 8 |
-| `raise` | money | Extra lifestyle the couple chose for this phase | 0 | 1 | ENJ-11 |
+| `id` | id | | created by the app | 1 | Added |
+| `name` | text | | the suggested name, otherwise required | 1 | SET-06 |
+| `lastYear` | year | Later than the phase before. Empty for the last phase only | suggested phases: the older person's `birthYear` + `lastAge` | 1 | SET-06 |
+| `lifestylePercent` | percent | 0 to 200. The first phase is always 100 | the suggested percentage. A new phase takes the percentage of the phase it was split from | 1 | SET-06, section 8; range Added |
+| `shareOfExtra` | percent | 0 to 100 | from the household's `pattern` | 1 | ENJ-02, CAL-23 |
 
-The first phase starts in `retirementYear`. Each later phase starts the year after the one before it.
+- The couple can type a later phase's percentage or its yearly amount. Only the percentage is saved (section 10). A typed amount is turned into a percentage of `yearlyLifestyle`, kept at full precision (Added; see Q-66).
+- With a named pattern, `shareOfExtra` follows the phase's position: first, in between or last. A single phase gets 100. With `custom`, the shares stay as the couple left them (see Q-65).
+- A phase that would start after the plan's last year is ignored (SET-06). It stays saved (Added).
 
 ## Person
 
@@ -114,8 +118,7 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 | `name` | text | | required | 1 | SET-20 |
 | `amount` | money | Each time. At least `largeExpenseMinimum` (Assumptions) | required | 1 | SET-20 |
 | `label` | choice | `baseline`, `lifestyle` | required | 1 | SET-20 |
-| `paidFromFreedomIncome` | boolean | Lifestyle only | false | 1 | ENJ-11; lifestyle only is Added |
-| `firstYear` | year | If `paidFromFreedomIncome`, not before `retirementYear` when the expense is added. If `retirementYear` changes later, the expense keeps its date | required | 1 | SET-20, SET-19, CAL-23; the limit is Added |
+| `firstYear` | year | | required | 1 | SET-20 |
 | `everyNYears` | integer | 1 to 50. Empty means once | none | 1 | SET-20; range Added |
 | `lastYear` | year | Only when repeating. Empty means the plan's last year | none | 1 | SET-20; empty is Added |
 | `on` | boolean | | true | 1 | SET-20 |
@@ -210,8 +213,8 @@ The limits in this table are Added, except for `floorAge` (FLR-01).
 | `closeMargin` | percent | 0 to 100. Points below each limit | 10 | 1 | RDY-01 |
 | `horizonChance` | percent | More than 0, up to 100 | 10 | 1 | RDY-02 |
 | `minimumHorizonYears` | integer | 1 to 30 | 5 | 1 | RDY-02 |
-| `lifestylePercents` | list | 3 percents from 0 to 200, one per phase. The first is always 100 | 100, 80, 70 | 1 | Section 8 |
-| `patterns` | list | 3 percents from 0 to 100 for each named pattern | `funAndComfort` 100, 50, 50; `funFirst` 100, 50, 0; `even` 100, 100, 100 | 1 | ENJ-02 |
+| `suggestedPhases` | list | 1 to 6 SuggestedPhase records, in date order | see SuggestedPhase | 1 | Section 8, ADM-01 |
+| `patterns` | list | 3 Pattern records, one for each named pattern | see Pattern | 1 | ENJ-02, ADM-01 |
 | `largeExpenseMinimum` | money | | 40000 | 1 | SET-20 |
 | `maxWorkingYears` | integer | 0 to 20 | 5 | 1 | SET-19 |
 | `entryCheckPercent` | percent | 0 to 100. Share of total investments that prompts a question | 10 | 1 | SET-15 |
@@ -245,11 +248,28 @@ Preset costs are raised by health inflation from their price year to the start y
 
 The household's overall mix, its average return, volatility and long-term return are calculated, not saved (CAL-36).
 
+## SuggestedPhase
+
+| Field | Type | Allowed values | Default | Slice | Basis |
+|---|---|---|---|---|---|
+| `name` | text | | Active years, Slower years, Later years | 1 | Section 8 |
+| `lastAge` | age | The older person's age in the phase's last year. Higher than the phase before. Empty for the last phase only | 74, 84, none | 1 | SET-06, section 8 |
+| `lifestylePercent` | percent | 0 to 200. The first is always 100 | 100, 80, 70 | 1 | Section 8; range Added |
+
+## Pattern
+
+| Field | Type | Allowed values | Default for `funAndComfort`, `funFirst`, `even` | Slice | Basis |
+|---|---|---|---|---|---|
+| `key` | choice | `funAndComfort`, `funFirst`, `even` | required | 1 | ENJ-02 |
+| `firstShare` | percent | 0 to 100. The first phase | 100, 100, 100 | 1 | Section 4, CAL-23 |
+| `middleShare` | percent | 0 to 100. Every phase in between | 50, 50, 100 | 1 | Section 4, CAL-23 |
+| `lastShare` | percent | 0 to 100. The last phase | 50, 0, 100 | 1 | Section 4, CAL-23 |
+
 ## YearlyRow
 
-One row per plan year. Calculated each time and not saved (Added). Amounts are US dollars, 0 or more, in that year's dollars. They are full-precision numbers, not the whole-dollar `money` type; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one number for each choice.
+One row per plan year, for one market at a time: average, poor or strong (ENJ-07, CAL-27). Calculated each time and not saved (Added). Amounts are US dollars, 0 or more, in that year's dollars. They are full-precision numbers, not the whole-dollar `money` type; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one number for each choice.
 
-Spending includes the plans the couple has added from freedom income: each phase's `raise`, under lifestyle, and large expenses marked `paidFromFreedomIncome`. It leaves out extra they haven't used (ENJ-04, ENJ-11).
+Spending is the plan as the couple entered it. Extra they haven't used is left out (ENJ-04).
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
@@ -258,7 +278,7 @@ Spending includes the plans the couple has added from freedom income: each phase
 | `status` | choice | `working`, `retired` | calculated | 1 | Section 9, CAL-35 |
 | `incomeBySource` | list | By source: Social Security, each income category, net cash from home sales | calculated | 1 | ENJ-04; home sales Added |
 | `spendingByLabel` | list | By `baseline` and `lifestyle`. Baseline includes the mortgage and care. Large expenses and health costs are left out, because they have their own fields | calculated | 1 | ENJ-04; see Display choices |
-| `largeExpenses` | number | Includes those added from freedom income | calculated | 1 | ENJ-04, section 9 |
+| `largeExpenses` | number | | calculated | 1 | ENJ-04, section 9 |
 | `healthCost` | number | | calculated | 1 | ENJ-04 |
 | `totalWithdrawals` | number | | calculated | 1 | ENJ-04 |
 | `moneyAddedBack` | number | | calculated | 1 | CAL-06 |
@@ -274,6 +294,8 @@ Spending includes the plans the couple has added from freedom income: each phase
 
 ## Rules across records
 
+- A household has 1 to 6 phases, and only the last has no `lastYear` (SET-06).
+- A chosen last year is kept when the couple updates their balances. If it is then less than `minimumHorizonYears` ahead, the calculation uses the minimum (RDY-02, CAL-22).
 - The age, age-gap, earliest claiming age and care start age limits are checked only when a household is created, not when it is updated later (SET-01, SET-07; care start age is Added). The retirement year limit always applies, on create and update (SET-19).
 - Care years before `retirementYear` are not counted (SET-13, CAL-35). After a later update, care years already in the past are skipped (Added).
 - When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34).
