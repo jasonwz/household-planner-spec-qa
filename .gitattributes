@@ -1,0 +1,2 @@
+# Keep line endings as LF on every system. Git detects binary files.
+* text=auto eol=lf

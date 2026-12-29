@@ -1,0 +1,627 @@
+# Household Financial Planner: Product Requirements Document
+
+**Version:** 1.4
+**Date:** December 28, 2026
+**Status:** Approved for detailed specs
+**Scope:** Release 1. This document is complete on its own; no earlier version is needed.
+**Companion file:** `household_financial_planner_backlog.md` holds everything planned for later. Agents must not build from it.
+
+---
+
+## 1. The product
+
+> For couples who saved enough: **how much bigger a life can we safely plan for, and is our portfolio still where it should be for the years we have left?**
+
+Most tools help people build a portfolio. This one helps them spend it, safely and on purpose. A portfolio that falls during retirement is expected. The app shows when that is fine and when it is not.
+
+### Who it is for
+Couples in their 50s who have the option to retire now or soon. It also works for couples who already retired: they enter today's ages and balances.
+
+### Who it is not for yet
+Singles, people still building savings, and households with complex assets such as employer stock or a business. These are in the backlog.
+
+### The four questions
+Every Release 1 feature must help answer one of these. If it doesn't, it goes to the backlog.
+
+1. **Set up:** What is our situation?
+2. **Are we ready?** Can we stop working?
+3. **What can we enjoy?** How much bigger a lifestyle can we plan for in each phase?
+4. **How do we stay safe?** If markets fall, what would change, and by how much?
+
+### Words used in this document
+
+| Term | Meaning |
+|---|---|
+| **Baseline** | Must-have spending. Never cut. |
+| **Lifestyle** | Known, planned spending above the baseline. |
+| **Freedom income** | The extra lifestyle the couple can **plan on every year of a phase**, on top of the full budget, taxes, health costs and legacy. It raises their standard of living. It is not a yearly bonus. |
+| **Phase** | A period of retirement set by **calendar years**, with its own lifestyle budget and freedom income. Default names: **Active years, Slower years, Later years** (planners say go-go, slow-go and no-go). |
+| **Spending buffer** | Cash and bonds that can pay for several years of withdrawals. When a cut is needed, the buffer lets it be spread over those years instead of arriving all at once. |
+| **Horizon** | How many more years the money must last, recalculated from the couple's current ages. |
+| **Odds** | The share of simulated markets in which the plan works. |
+| **Guardrails** | The upper and lower odds that lead to a suggested change in the lifestyle level. |
+
+### Words on the screens
+Screens use plain words. "Monte Carlo," "guardrail," "horizon," "percentile" and "go-go" appear only in help text.
+
+| In this document | On the screen |
+|---|---|
+| Odds of 86% | "Works in 86 of 100 simulated futures" |
+| Freedom income | "What you could plan for" |
+| Trim | "Cut back" |
+| Legacy | "What you leave behind" |
+
+### Where each requirement comes from
+
+| Label | Meaning |
+|---|---|
+| **CFP** | From CFP case-study videos and the professional planning tools they use |
+| **IDEA** | The product owner's own idea |
+| **RES** | Supported by published research (section 13) |
+| **GAP** | Added during review to close a gap |
+
+---
+
+## 2. Set up: what is our situation? (SET)
+
+| ID | Requirement | Example | From | Slice |
+|---|---|---|---|---|
+| SET-01 | **Couple.** For each person: name or nickname, birth year, retirement year (the age is shown beside it), and which life table to use (male, female or average). Retirement dates can differ. Already retired is allowed. | Alex retires at 57, Sam at 60. | CFP | 1 |
+| SET-02 | **Accounts** by owner and tax type: cash, taxable (with cost basis %), pre-tax, Roth and HSA. Pre-tax accounts are marked employer plan or IRA. For an employer plan, ask: "Did you leave, or will you leave, this employer in or after the year you turned 55?" Balances are rounded to the nearest $1,000. Any account can be left out of the plan without deleting it. | Sam's IRA: $350,000, pre-tax, IRA. | CFP | 1 |
+| SET-03 | **Investment mix:** one of four presets for the household (conservative, balanced, moderate, aggressive). | Balanced | CFP | 1 |
+| SET-04 | **Itemized budget.** Each item has a name, amount (monthly or yearly), category, label (baseline or lifestyle), start, end, how often (yearly, once, or every N years) and inflation type. The label is separate from the category. Any item can be switched off without deleting it. | Car: $45,000, baseline, every 8 years from age 60 to 84. It appears at 60, 68, 76 and 84. | CFP, IDEA | 1 |
+| SET-05 | **Starter budget and "Did you forget?" list.** Common items to accept, edit or skip: roof, cars, home repairs, dental, travel, gifts, insurance, investment adviser fees. | The couple is asked about a roof before they see any result. | GAP | 1 |
+| SET-06 | **Lifestyle by phase.** The couple sets the phases once, by calendar year. Suggested dates are filled in and both ages are shown beside them. Lifestyle has a level for each phase, as a percentage of the first phase, and every lifestyle item follows it unless given its own amounts. Any item can also end at an age. Baseline and health costs do not fall. | Lifestyle of $40,000 in 2027–2044, $32,000 in 2045–2054 and $28,000 from 2055, in today's dollars. Golf ends in 2045. | CFP, IDEA, RES | 1 |
+| SET-07 | **Social Security.** Each person's monthly benefit at full retirement age and a claiming age from 62 to 70. The app applies the reduction or increase and any spousal benefit. The couple is asked for an estimate that assumes work stops at their retirement date. Anyone already claiming enters the current amount. If either spouse will be 65 or older in the first two years of the plan, ask for the couple's income in the last two years (optional). | $3,000 at 67 becomes $2,100 at 62 or $3,720 at 70. | CFP, GAP | 1 |
+| SET-08 | **Pension or annuity:** start age, amount, yearly increase and the share paid to a survivor. | $18,000 a year from 65, no increase, 50% to the survivor. | CFP | 1 |
+| SET-09 | **Other income** with start and end: part-time work, rent, one-time amounts. Any item can be switched off without deleting it. | Consulting: $30,000 a year until 62. | CFP | 1 |
+| SET-10 | **Savings until retirement:** one yearly amount per person and the account it goes to. | $25,000 a year into pre-tax until 59. | CFP, simplified | 1 |
+| SET-11 | **Homes.** Main home, plus an optional second home or rental. Mortgage payments are separate from the budget, end on a set year and do not rise with inflation. A planned sale adds the net cash the couple expects after costs, taxes and paying off the mortgage. From the sale year on, the mortgage payment stops, and so does any budget item set to end when that home is sold. **An unsold home never counts toward readiness.** | Sell at 72 and free up $300,000. | CFP, IDEA | 1 |
+| SET-12 | **Health costs.** The app estimates them by age, before and after 65, as baseline spending. The couple can override the estimate. | Two people at 57 and 55, then Medicare for each at 65. | CFP, IDEA | 1 |
+| SET-13 | **Long-term care.** Choose the type (in-home, assisted living or nursing home; amounts in section 8, adjusted for the state where they expect care), the starting age, the number of years and which spouse. The cost is paid from a set-aside account first (SET-17), then from the rest of the portfolio. The couple can turn it off. | Assisted living for 3 years from 85. | CFP, IDEA | 1 |
+| SET-14 | **Legacy.** An amount in today's dollars; $0 is allowed. Above $0 it is firm. The home counts toward it only if the couple turns that on. | $500,000, home not counted. | CFP, IDEA | 1 |
+| SET-15 | **Entry checks.** Plain warnings for likely mistakes. They never block saving. | "Retirement at 57, but no health cost before 65." | GAP | 1 |
+| SET-16 | **Sample household** that loads in one click, for demos and first-time users. | A fictional couple, 57 and 55. | GAP | 1 |
+| SET-17 | **Set aside an account for a purpose.** Any account can be set aside for care, legacy or emergencies. It keeps growing, but it is left out of the readiness tests, freedom income and guardrails until it is used for that purpose. For care, show how many years it would cover. An HSA for care is suggested when the couple has one. Leftover money goes to the survivor, then to the legacy. | "Your $100,000 HSA could pay for about 2 years of assisted living at 85." | IDEA, CFP | 2 |
+| SET-18 | **Quick start.** About 10 inputs give a first answer in a few minutes: both birth years, both retirement dates, total savings by tax type, yearly must-have and lifestyle spending, and both Social Security estimates. Everything else uses defaults, marked "estimated," that the couple can refine later. | "First look: Close. Add your real budget to sharpen this." | GAP | 1 |
+
+Two things need no feature of their own. Living abroad part of the year is a set of budget items. An annuity the couple already owns is an income item.
+
+---
+
+## 3. Are we ready? (RDY)
+
+**How the test works.** After Setup, the app runs a Monte Carlo test: it plays the couple's plan through 1,000 different simulated futures. Each future has its own order of good and bad years, using the average return and ups and downs of their investment mix. The odds are the share of futures in which every planned dollar is paid for the full horizon. 850 out of 1,000 is 85%. The test runs again whenever an input changes.
+
+The returns behind it are expected future returns, not a replay of history (section 8).
+
+| ID | Requirement | Example | From | Slice |
+|---|---|---|---|---|
+| RDY-01 | **Two tests, both required for Ready.** (a) Baseline, lifestyle and legacy hold in **at least 85%** of simulated markets. (b) Baseline alone, with lifestyle and freedom income cut, holds in **at least 95%**. Three results: **Ready** passes both. **Close** misses, but each test is within 10 points of its limit. **Not yet** is anything lower. If both spouses are already retired, the words are **On track**, **Close** and **Off track**. Limits are app-wide settings. | 88% and 97%: Ready. 83% and 96%: Close. 70% and 90%: Not yet. | IDEA, RES, GAP | 1 |
+| RDY-02 | **The horizon comes from current ages.** The money must last until there is less than a 10% chance that either spouse is still alive, using the official life table. The couple can add years, but cannot go below 5. See section 7.1. | A couple both aged 57 plans to about 97. The same couple at 95 plans to about 102. | IDEA, CFP | 1 |
+| RDY-03 | **Survivor check.** Test the plan with each spouse dying first, 10 years from now by default. From the next year: single tax rates, the larger Social Security benefit, the pension's survivor share, and 75% of household spending. Shown as its own result. | Benefits of $3,000 and $1,800 a month become $3,000. | CFP, GAP | 3 |
+| RDY-04 | **Bridge check.** For each year before 59½, confirm there is enough money the couple can reach without a penalty. Money in an employer plan counts if that person left the job in or after the year they turned 55. Warn before moving that plan to an IRA. | They need $90,000 a year and can reach $150,000. The bridge runs short in year 2, even with $1.8M in IRAs. | CFP, GAP | 2 |
+| RDY-05 | **"Close" and "Not yet" come with the smallest fix, each way:** work N more years, *or* cut lifestyle by $X a year. If cutting all lifestyle is not enough, say so. Also show the odds if the couple were willing to trim lifestyle only in poor markets. That is information; it does not change the result to Ready. | "Work 2 more years, or trim lifestyle by $14,000 a year." | IDEA, GAP | 3 |
+| RDY-06 | **One-click stress tests:** bad market in year 1, lower Social Security, higher inflation, lower returns, higher taxes, and living to 100. | "With a bad first year: 85% becomes 74%." | CFP | 3 |
+| RDY-07 | **How serious a shortfall is.** Alongside the odds, show the share of lifetime spending covered in poor markets and the age money would run short. | "In poor markets, 94% of spending is covered. Short from age 91." | CFP | 3 |
+| RDY-08 | **Plain reasons.** Up to three sentences on what drives the result. | "Health costs before 65 are your largest early expense." | GAP | 3 |
+
+The odds are never shown alone. They always come with what the couple would do about it.
+
+---
+
+## 4. What can we enjoy? (ENJ)
+
+**The goal.** The couple brings the lifestyle they have planned. The app solves for the best lifestyle they *could* plan. Knowing they can live on $230,000 a year instead of $180,000 for 12 years changes real decisions. A one-time check does not.
+
+**What the couple sees**
+
+| Phase | Your plan | You could plan for | Extra, every year |
+|---|---|---|---|
+| Active years, 2027–2044: fun | $180,000 | **$218,000** | +$38,000 |
+| Slower years, 2045–2054 | $150,000 | **$169,000** | +$19,000 |
+| Later years, from 2055: comfort | $130,000 | **$149,000** | +$19,000 |
+
+*Sample layout. The couple can rename the phases and change their years. Amounts include everything they spend: housing, mortgage, health and lifestyle. Tax is shown separately.*
+
+**How the app solves it.** It uses the same simulation as readiness and asks how much bigger the lifestyle can be before the plan stops passing. It spreads the extra across the phases using a pattern:
+
+| Pattern | Active | Slower | Later | For couples who want |
+|---|---|---|---|---|
+| **Fun and comfort (default)** | 100% | 50% | 50% | Most of the extra while healthy, plus better living and care late in life |
+| Fun first | 100% | 50% | 0% | As much as possible early |
+| Even | 100% | 100% | 100% | The same extra throughout |
+
+**Why fun and comfort is the default.** Research finds that extra spending brings less enjoyment as health declines, which favors the early years. But it can also buy help and comfort when health fails. Comfort late in life costs less today because the money has decades to grow. In the illustration below, giving up about $6,000 a year through 74 pays for about $19,000 more a year from 85.
+
+| $3.0M at 57 | Extra through 74 | Extra 75–84 | Extra from 85 |
+|---|---|---|---|
+| Fun first | $44,000 | $22,000 | $0 |
+| **Fun and comfort** | **$38,000** | **$19,000** | **$19,000** |
+| Even | $29,000 | $29,000 | $29,000 |
+
+*Same sample couple and assumptions as the table in section 5. Before tax, today's dollars.*
+
+**What changes the number**
+
+| Input | Effect |
+|---|---|
+| Portfolio size | More money, more freedom income. It is the largest effect |
+| Tax type | $1M in a Roth account buys more than $1M pre-tax, because withdrawals from pre-tax accounts are taxed |
+| Access before 59½ | Money that can't be reached without a penalty limits the early years |
+| Investment mix | Changes both the average return and the ups and downs. In Release 1 every account except cash uses the same mix |
+| Age and horizon | Fewer years to cover, more each year |
+| Other income | Social Security, pension and rent reduce what the portfolio must cover |
+| State tax | One percentage, set by the couple |
+
+| ID | Requirement | Example | From | Slice |
+|---|---|---|---|---|
+| ENJ-01 | **Your plan vs. what you could plan for.** For each phase, show planned yearly spending, the highest level that still passes both readiness tests, and the difference (freedom income). In today's dollars, as a yearly level for the whole phase, never as a one-time amount or a pot of money. The amount includes all spending except tax, which is shown separately. Freedom income is $0 unless the result is Ready. | $180,000 → $218,000 a year for 2027–2044 | IDEA | 1 |
+| ENJ-02 | **The app solves it.** One answer appears without extra questions, using the default pattern. The couple can choose another pattern or move a slider between phases. Every change is solved again, so the plan always passes. | Move $5,000 a year from the active years and see what it adds later | IDEA, RES | 1 |
+| ENJ-03 | **"This year" page.** The practical detail behind the plan: total to withdraw, which accounts it comes from, and how much to set aside for federal and state tax. | "Take $62,000 from taxable and $30,000 from Alex's 401(k). Set aside $7,500 for tax." | GAP | 3 |
+| ENJ-04 | **Yearly cash flow table,** one row per year: ages, income by source, spending by label, taxes, health costs, withdrawals, Roth conversions, balances by tax type and any shortfall. Total balances are shown before tax and as an estimated after-tax value. Exports to CSV. | Each number can be traced to its inputs. | CFP | 1 |
+| ENJ-05 | **Income and portfolio charts.** One shows how portfolio withdrawals, part-time work, pension and Social Security add up against spending each year (the "income hatchet"). The other shows the portfolio by tax type. | Withdrawals drop at 67 when Social Security starts. | CFP | 1 |
+| ENJ-06 | **Withdrawal rate by age,** with a normal range that **rises with age**, and the RMD formula as a comparison line. A fixed 4%–5.5% range is not used, because it makes healthy later-life spending look dangerous. | At 90, about 10% is inside the normal range. | CFP, IDEA | 3 |
+| ENJ-07 | **Market switch:** average, poor or strong. It changes the yearly table and charts. | "Poor" shows a below-average simulated market. | CFP, IDEA | 3 |
+| ENJ-08 | **Two switches for every number and chart:** monthly or yearly, and today's or future dollars. Defaults: monthly on the lifestyle screens, today's dollars everywhere. | $218,000 a year = $18,200 a month | CFP, GAP | 1 |
+| ENJ-09 | **Spending buffer.** Show how many years of withdrawals the couple's cash and bonds could pay for, next to the suggested number (default 4). The buffer is part of their investment mix, not extra money to find. Used by the guardrails (GRD-01). | "Your cash and bonds cover about 8 years of withdrawals. Suggested: 4." | CFP, IDEA | 3 |
+| ENJ-10 | **One-page summary** to print or save. | | GAP | 3 |
+| ENJ-11 | **Turn the extra into real plans.** The couple adds lifestyle items to a phase and sees how much room is left. Added items become part of their plan and are marked as paid from freedom income. Room left = freedom income for that phase − items already added. Starter ideas are listed by phase. | Active years: "3 months in Europe, $30,000 a year." Room left: $8,000. Later years: "Move to a retirement community near the kids." | IDEA | 1 |
+| ENJ-12 | **One clear message about how dependable it is,** in plain numbers. The detailed percentages are under Details. | "In about 3 of 4 simulated futures, you never cut back before 2045. If you do, it's gradual, starting around $7,000 a year. Your original plan is paid for life in 96 of 100." | GAP | 3 |
+
+The app gives the safe amount. How the couple uses it is up to them.
+
+### Guaranteed income floor (FLR)
+**An optional checkbox, off by default.** Late in life, the couple turns part of the portfolio into an annuity that pays as long as either of them lives. Together with Social Security and pension, it pays for some or all of their basic spending, whatever markets do and however long they live.
+
+| ID | Requirement | Example | From | Slice |
+|---|---|---|---|---|
+| FLR-01 | **Turn it on.** Choose the age to buy (70 to 90, default 85) and what to cover: baseline, or baseline and lifestyle. | At 85, cover baseline and lifestyle. | IDEA, CFP | 3 |
+| FLR-02 | **The app works out the size.** Annuity income needed = spending to cover − Social Security − pension. Price = that income ÷ the payout rate for their ages. If Social Security and pension already cover it, say no annuity is needed. | $91,000 − $45,000 = $46,000 a year, costing about $377,000. | IDEA | 3 |
+| FLR-03 | **Partial floor.** Spend no more than a set share of the portfolio on it (default 50%), so the couple keeps money for surprises. Release 1 uses pre-tax accounts only. If that isn't enough for the full floor, buy what fits: baseline first, then lifestyle. The couple can also choose a smaller amount. | $100,000 buys about $12,000 a year. | IDEA | 3 |
+| FLR-04 | **Describe it as coverage, not as pass or fail.** Show how much of baseline and of lifestyle is guaranteed for life, before and after, and what still depends on the portfolio. | See below. | IDEA, GAP | 3 |
+| FLR-05 | **How likely each outcome is:** full floor, baseline fully covered, or part of the baseline. | "Full floor in 88% of markets, baseline fully covered in another 7%, less in the remaining 5%." | GAP | 3 |
+| FLR-06 | **Show the trade-offs:** that money is no longer available for surprises or legacy; a fixed payment buys less each year; future payout rates and age limits are unknown. | "By 95, the payment buys about 26% less." | RES, GAP | 3 |
+
+**How the app describes a partial floor**
+
+> **At 85, 82% of your baseline is guaranteed for life.**
+>
+> | Your baseline: $70,000 a year | Amount | Covered |
+> |---|---|---|
+> | Social Security | $45,000 | 64% |
+> | Annuity, bought with $100,000 | $12,000 | 18% |
+> | **Guaranteed for life** | **$57,000** | **82%** |
+> | Still from your portfolio | $13,000 | 18% |
+>
+> *Your lifestyle spending also comes from the portfolio. Adding about $105,000 to the annuity would guarantee your full baseline.*
+
+Use the words **Full floor**, **Baseline covered** and **Partly covered**. A partial floor is never shown as a failure: every added dollar lowers what the couple needs from markets.
+
+**What it does and doesn't do.** For the $3.0M sample couple, a full floor raises the odds of the money lasting to 105 from 79% to 83%. It adds only about $1,000 a year to freedom income. The app presents it as protection for a very long life, not as a way to spend more early.
+
+### Where the spending strategies are
+The app does not ask the couple to pick a strategy from a list. Most common strategies are already built into the plan, and they work together.
+
+| Strategy | Where it is |
+|---|---|
+| Spend more early, less later | The pattern that spreads freedom income across phases (ENJ-02) |
+| Income glide path, or spending "smile" | Lifestyle by phase (SET-06), with health and care costs kept separate |
+| Spending buffer | Cash and bonds that carry the couple through a downturn (ENJ-09, GRD-01) |
+| Guardrails | Always on, after the buffer (GRD-01) |
+| RMD-style, rising with age | The horizon is recalculated with age (RDY-02); shown as a comparison line (ENJ-06) |
+| Long-term care reserve | A set-aside account, such as an HSA (SET-17) |
+| Annuity late in life | Guaranteed income floor (FLR-01) |
+| Constant 4% rule | Not used; it ignores age and market results |
+| **Full 3-bucket and barbell** | **Backlog, first in line.** Release 1 has the spending buffer. A different investment mix for each bucket comes later |
+
+---
+
+## 5. How do we stay safe? Guardrails and the healthy path (GRD)
+
+**In Release 1, this is a preview, not an alert.** While planning, the couple can see how their lifestyle would react to a downturn, so they can trust the number before they retire. Alerts about real markets need a yearly check-in, which is in the backlog.
+
+**The guardrail decides if a cut is needed. The buffer spreads it out.** When markets fall far enough, the needed cut is divided evenly over the buffer years (default 4). The buffer pays the difference in the meantime. If markets recover, the remaining steps are cancelled.
+
+**Example:** a $27,000 cut is needed, from $218,000 to $191,000 a year.
+
+| Year | Lifestyle | Cut so far | Paid by the buffer |
+|---|---|---|---|
+| 1 | $211,000 | $7,000 | $20,000 |
+| 2 | $205,000 | $13,000 | $14,000 |
+| 3 | $198,000 | $20,000 | $7,000 |
+| 4 | $191,000 | $27,000 | $0 |
+
+*Rounded to $1,000. If markets recover after year 2, the lifestyle stays at $205,000 and steps 3 and 4 are cancelled.*
+
+| ID | Requirement | Example | From | Slice |
+|---|---|---|---|---|
+| GRD-01 | **A steady level, changed only when needed.** The planned level is held for the whole phase and follows inflation. If the odds fall below **60%**, find the level that brings them back to 85%, and move to it in equal yearly steps over the buffer years (default 4). Check again each year: **if the odds at the current level are back to 85%, cancel the remaining steps.** If the odds rise above **95%**, offer a higher level **for the rest of the phase and the phases after it**, going only as far as the odds stay at 95%. | See the example above. | IDEA, CFP, RES | 3 |
+| GRD-02 | **Order of trims.** Freedom income absorbs every trim: first any unused room, then items marked as paid from freedom income, in equal proportion. The original baseline and lifestyle are not trimmed: a plan that needs those cuts to pass is not Ready. | Freedom income falls to $0 before anything else changes. | IDEA | 3 |
+| GRD-03 | **Always look forward.** Each adjustment uses the balance, ages, horizon, income and spending from that point on. **It never uses the starting balance or the starting withdrawal rate.** | At 77 with half the original portfolio, only the $1.0M left and about 21 years ahead matter. | IDEA, RES | 3 |
+| GRD-04 | **Show what guardrails do** (under Details): the odds that the original baseline and lifestyle are always paid, with and without cuts; the chance of a cut; and the typical size of the first step. | "The typical first step is about $7,000 a year, and about half of cuts are cancelled before they finish." | IDEA, GAP | 3 |
+| GRD-05 | **Guardrails in dollars.** Show the portfolio values that would trigger a cut or a raise, for next year and at later ages. This tells the couple when to come back, without a check-in feature. | "If your investments fall below about $2.34M next year, come back and update your plan." | CFP, GAP | 3 |
+| GRD-06 | **Healthy path chart (main screen).** The expected portfolio by age, usually heading down, with the healthy range from GRD-05 around it and "You are here." A short message explains the shape: "Your portfolio is expected to fall by half by 77. **That's OK.** It still supports your plan." | The line falls and the couple's dot sits inside the range. | IDEA | 3 |
+| GRD-07 | **"What if markets fall?" preview.** A button beside the lifestyle number, on "What can we enjoy?" It plays a first-year drop, then shows the lifestyle year by year in two cases: markets recover, or stay average. The couple can change the size of the drop. It uses the same calculation as the simulation. | See the preview below. | IDEA, GAP | 3 |
+| GRD-08 | **Works at any age, any time.** Entering new ages and balances gives a fresh answer. It does not remember earlier results or a cut in progress. | A couple aged 77 enters $1.0M and sees where they stand. | IDEA | 3 |
+
+**The preview, as the couple sees it**
+
+> **What if markets fall 20% in your first year?**
+>
+> | Year | If markets recover | If markets stay average |
+> |---|---|---|
+> | 2027 | $218,000 | $218,000 |
+> | 2028 | $212,000 | $212,000 |
+> | 2029 | $205,000 | $205,000 |
+> | 2030 | $205,000: no more cuts | $198,000 |
+> | 2031 and later | $205,000 | $192,000 |
+>
+> *Either way, you live better than your original $180,000 plan. Your cash and bonds make the change gradual.*
+
+*Sample couple with $3.0M. The drop is 20% after inflation. "Recover" means 12% and 10% growth in the next two years, then average.*
+
+### What this looks like
+Illustrative results, not test targets, using the default pattern.
+
+| Portfolio at 57 | Ready? | Extra each year: active / slower / later | Original baseline and lifestyle always paid: without → with cuts | Chance of a cut before 75 |
+|---|---|---|---|---|
+| $2.0M | Close, 83% | $0 | – | – |
+| $2.5M | Yes, 96% | $17,000 / $8,000 / $8,000 | 86% → 93% | 26% |
+| $3.0M | Yes, 99% | $38,000 / $19,000 / $19,000 | 86% → 96% | 26% |
+
+**What spreading the cut does,** for the $3.0M couple:
+
+| | Cut all at once | Spread over 4 years |
+|---|---|---|
+| Typical first-year cut | $27,000 | **$7,000** |
+| Chance of losing more than half the extra before 75 | 26% | **18%** |
+| Cuts cancelled because the plan recovered | – | **About half** |
+| Original lifestyle always paid | 97% | 96% |
+
+The chance that *some* cut starts is the same, 26%. The buffer makes cuts smaller, slower and often temporary.
+
+**Why the buffer stays inside the couple's chosen mix.** A separate 4-year buffer with everything else in stocks was also tested. Holding it separately did not reduce cuts.
+
+*How it was made: both aged 57; baseline $70,000; lifestyle $30,000, then $24,000 from 75 and $21,000 from 85; $45,000 Social Security from 67; Moderate preset and 3.0% inflation from section 8; today's dollars, before tax; 10,000 trials; cuts applied, raises not applied; mix rebalanced every year.*
+
+---
+
+## 6. What if? Original vs. adjusted (CMP)
+
+This compares **inputs**, not spending strategies.
+
+| ID | Requirement | Example | From | Slice |
+|---|---|---|---|---|
+| CMP-01 | **Side by side.** The original plan stays fixed on one side. The couple changes inputs on the other and sees the effect. | Original: retire at 57. Adjusted: retire at 59. | CFP, IDEA | 1 |
+| CMP-02 | **What can be adjusted:** any budget item, large purchases, retirement ages, savings, Social Security ages, pension, other income, home sale, long-term care, set-aside accounts, income floor, legacy, investment mix and Roth conversions. Changed values are highlighted next to the originals. | "Lifestyle: $40,000 → $34,000" | CFP, IDEA | 1 |
+| CMP-03 | **What is compared.** Slice 1: yearly cash flow, balances, readiness and freedom income. Slice 2 adds lifetime taxes, health costs and the bridge. Slice 3 adds survivor result, healthy path and the highest withdrawal rate before Social Security. | Freedom income: $24,000 → $31,000 | CFP | 1–3 |
+| CMP-04 | **Both sides use the same simulated markets,** so any difference comes from the inputs, not luck. | | GAP | 3 |
+| CMP-05 | **When done:** replace the original, save as a separate copy, or discard. | | CFP | 1 |
+
+---
+
+## 7. Calculation rules (CAL)
+
+### 7.1 Why risk is re-measured as the couple ages
+The same withdrawal rate means different things at different ages. A plan with a fixed end age of 95 gets this wrong twice. It ignores the chance of living longer, and at 94 it would treat all the money as spendable that year.
+
+For each age, this table shows the rate that lasted the full horizon in 85% of simulated markets. It is **illustrative, not a test target**.
+
+| Both spouses aged | Plan to about | Years | Safe rate this year | RMD formula |
+|---|---|---|---|---|
+| 57 | 97 | 40 | 4.0% | not applicable |
+| 65 | 97 | 32 | 4.4% | not applicable |
+| 77 | 98 | 21 | 5.7% | 4.4% |
+| 85 | 99 | 14 | 7.7% | 6.3% |
+| 90 | 100 | 10 | 10.2% | 8.2% |
+| 95 | 102 | 7 | 14.0% | 11.2% |
+
+*How it was made: one man and one woman of the same age, 2023 Social Security period life table, 10% chance either is alive; 60% stocks and 40% bonds; US returns from 1928 to 2025 resampled in 5-year blocks, 10,000 trials; steady spending after inflation; before tax; no other income.*
+
+These rates use past US returns. The app's default assumptions are lower, so its safe rates will be somewhat lower too.
+
+At 95, a 20% rate outlasted the couple in about two of three trials. It would be reckless at 57 and is far less so at 95, especially with Social Security still paying, but it does not reach 85%.
+
+### 7.2 Income and spending
+
+| ID | Rule | From | Slice |
+|---|---|---|---|
+| CAL-01 | **Order for each year:** (1) set ages, income and spending; (2) required withdrawals; (3) Roth conversion, if chosen; (4) remaining withdrawals, solved together with tax and health cost; (5) growth on what is left. Withdrawals happen at the start of the year. | CFP | 1 |
+| CAL-02 | **Inflation.** Amount in year *n* = today's amount × (1 + inflation)ⁿ. Each item uses general, health, custom or no inflation. Mortgage payments use none, and stop at the mortgage end year or the home's sale year, whichever comes first. | CFP | 1 |
+| CAL-03 | **Lifestyle by phase.** Lifestyle in year *n* = first-phase amount × the phase's percentage × (1 + inflation)ⁿ. | CFP, RES | 1 |
+| CAL-04 | **Social Security claiming age.** *Early:* minus 5/9 of 1% for each of the first 36 months before full retirement age, then 5/12 of 1% for each month beyond that. *Late:* plus 2/3 of 1% for each month after it, up to age 70. Benefits then rise with inflation. | CFP | 1 |
+| CAL-05 | **Spousal benefit.** Up to 50% of the other spouse's full-retirement-age benefit, if that is more than their own. It starts once the other spouse has claimed. *Early:* minus 25/36 of 1% for each of the first 36 months, then 5/12 of 1%. There is no increase for waiting past full retirement age. | CFP | 1 |
+| CAL-06 | **Extra money.** Any income left after spending and tax, including required withdrawals not needed and net cash from a home sale, goes into the taxable account. | CFP | 1 |
+
+### 7.3 Withdrawals and tax
+
+| ID | Rule | From | Slice |
+|---|---|---|---|
+| CAL-07 | **Withdrawal order:** spare cash → taxable → pre-tax → Roth → remaining cash. Spare cash is what isn't needed for the 4-year spending buffer: cash needed = 4 years of planned withdrawals − the bond share of the investments, never below $0. When bonds already cover the buffer, all cash is spare. HSA money pays health costs first, unless it is set aside. | CFP, GAP | 1 |
+| CAL-08 | **Withdrawals cover their own tax.** Use the **smallest** total withdrawal that pays for spending, tax and health cost after other income. Any money left over goes to the taxable account. Simply repeating the calculation until it settles is not enough: near the subsidy limits it can settle on a much larger withdrawal than needed, or never settle. Check the income ranges below, between and above the limits, cap the number of tries, and show an error if no answer is found. | CFP, GAP | 2 |
+| CAL-09 | **Taxable account gains.** Taxable gain = amount sold × (1 − cost basis %). Growth lowers the basis percentage over time; new money adds to basis. | CFP | 2 |
+| CAL-10 | **Federal tax.** Ordinary taxable income = ordinary income − standard deduction (including the age-65 amount), taxed by bracket. Long-term gains sit on top and are taxed at 0%, 15% or 20%. Brackets rise with inflation. | CFP | 2 |
+| CAL-11 | **Taxable Social Security,** married. Combined income = other income + half of benefits. Up to $32,000: none is taxable. From $32,000 to $44,000: the smaller of 50% of benefits and 50% of the amount over $32,000. Above $44,000: the smaller of 85% of benefits, and 85% of the amount over $44,000 plus the smaller of $6,000 and 50% of benefits. For a survivor, use $25,000, $34,000 and $4,500. These limits **do not** rise with inflation. | CFP | 2 |
+| CAL-12 | **State tax:** one flat percentage of federal taxable income, default 0%. | CFP | 2 |
+| CAL-13 | **Required minimum distributions** = last December 31 pre-tax balance ÷ the Uniform Lifetime Table number, for each owner. They start at 73, or 75 if born in 1960 or later. If a spouse is the only beneficiary and more than 10 years younger, use the joint table. | CFP, GAP | 2 |
+| CAL-14 | **Early withdrawal penalty:** 10% of pre-tax withdrawals before 59½, except from an employer plan marked as left in or after the year the person turned 55, once they have left. The mark defaults to yes when the retirement year is at least the birth year plus 55. Plans from earlier employers usually don't qualify. | CFP | 2 |
+| CAL-15 | **Roth conversion.** Amount = top of the chosen bracket (12%, 22% or 24%) − ordinary taxable income, up to the pre-tax balance, for chosen years. Required withdrawals come first and cannot be converted. Show tax now, tax later, subsidy lost and Medicare surcharges. Warn when a limit is crossed. **The app shows the trade-off and does not recommend a choice.** | CFP, RES | 2 |
+
+### 7.4 Health costs
+
+| ID | Rule | From | Slice |
+|---|---|---|---|
+| CAL-16 | **Before 65:** premium = national benchmark premium adjusted by the official age table, for each person, plus an out-of-pocket amount. | CFP, IDEA | 1 |
+| CAL-17 | **Health subsidy** = benchmark premium − (income × the official percentage for that income). It is $0 below 100% or above 400% of the poverty level, and never negative. **Income here** = adjusted gross income + tax-exempt interest + **all** Social Security benefits, including the part that isn't taxed. | CFP, GAP | 2 |
+| CAL-18 | **From 65:** Medicare Part B, plus an estimate for supplement, drugs and out-of-pocket costs, for each person. | CFP | 1 |
+| CAL-19 | **Medicare surcharge,** for each person on Medicare, looked up from the couple's income two years earlier. One dollar over a limit triggers the full step. **Income here** = adjusted gross income + tax-exempt interest, without the untaxed part of Social Security. In the plan's first two years, use the past income the couple entered (SET-07). If they left it blank, use the first year's modeled income and mark the result as estimated. | CFP, GAP | 2 |
+
+### 7.5 Safety and freedom income
+
+| ID | Rule | From | Slice |
+|---|---|---|---|
+| CAL-20 | **Simulation:** 1,000 random markets using the preset's return and volatility. The random numbers are created once and stored in one shared file. The app and every test calculator use that file, so the same inputs always give the same answer. | CFP | 1 |
+| CAL-21 | **Odds** = markets in which every year is fully paid for and the legacy is met ÷ 1,000. The 95% baseline test leaves out the legacy. | CFP, GAP | 1 |
+| CAL-22 | **Horizon.** Chance either is alive after *n* years = 1 − (1 − chance A is alive) × (1 − chance B is alive). The horizon is the last year this is 10% or more, plus any years the couple adds, with a minimum of 5. | IDEA, CFP | 1 |
+| CAL-23 | **Freedom income.** Extra in each phase = one amount × the pattern's percentage for that phase. Find the largest amount, to the nearest $1,000, for which both readiness tests still pass with the extra included. In the 95% baseline test, the extra is cut along with lifestyle. The search does **not** count on trims, so guardrails add protection on top. | IDEA | 1 |
+| CAL-24 | **Guardrails in dollars.** Raise or lower all balances by the same percentage until the odds reach 95% or 60%. Show the portfolio totals to the nearest $10,000. | CFP | 3 |
+| CAL-25 | **Guardrails in each simulated year.** Look up the 60%, 85% and 95% balances for that age and level from a table calculated before the simulation, instead of running a new simulation inside each one. The table assumes each age's split between pre-tax, taxable, Roth and cash is the same as in the average market. This is a deliberate shortcut: don't build a table for every possible split. Compare it with the full calculation for the test households and report the difference. When the odds fall below 60%, step = (current level − the 85% level) ÷ buffer years. Lower the level by one step a year. Stop early when the odds at the current level are back to 85%. A new cut can start only after the last one ends. The mix is rebalanced every year, which sells bonds after stocks fall and has the same effect as spending from the buffer. Raises are offered when the couple updates the plan, and are not assumed in the simulation. | GAP | 3 |
+| CAL-26 | **Healthy path.** The line is the middle simulated balance at each age. The range is CAL-24 recalculated every five years and joined between them. | IDEA | 3 |
+| CAL-27 | **Poor, average and strong markets** are the 10th, 50th and 90th percentile outcomes. The share of spending covered is measured across the poorest 10%. | CFP, GAP | 3 |
+| CAL-28 | **Withdrawal rate** = the year's portfolio withdrawals ÷ the balance at the start of the year. **RMD comparison** = last year-end's total portfolio ÷ the Uniform Lifetime Table number, shown from 72. | CFP, IDEA | 3 |
+| CAL-29 | **Spending buffer in years** = (cash accounts + bond share of the investments, as in CAL-07) ÷ this year's planned withdrawal. If it is below the suggested number, spread cuts over only that many full years, with a minimum of one. | CFP, IDEA | 3 |
+| CAL-30 | **Survivor.** From the year after the first death: single tax rates and deduction, the larger of the two Social Security benefits, the pension's survivor share, and 75% of household spending. Accounts pass to the survivor. | CFP | 3 |
+| CAL-31 | **Set-aside account.** It grows with the investment mix and is not used in the withdrawal order. Years of care covered = its value when care starts ÷ that year's care cost, with care rising at health inflation. HSA withdrawals are tax-free only for costs that qualify. After 65, other withdrawals are taxed as ordinary income. A spouse inherits an HSA as their own; for anyone else its value is taxable in the year of death. | IDEA, CFP | 2 |
+| CAL-32 | **Income floor.** Purchase in each simulated future = the smaller of the full price and the allowed share of that future's portfolio at that age. Income = purchase × payout rate. It is a fixed amount that does not rise with inflation and continues in full to the survivor. In Release 1 it is bought only with pre-tax money. The purchase itself is not taxed, and the money used leaves the balance for required withdrawals. Each payment is taxed as ordinary income. If pre-tax money isn't enough, the couple gets a partial floor. The readiness tests, freedom income and survivor check all include it when it is on. | IDEA, GAP | 3 |
+| CAL-33 | **Cash accounts** earn the cash return, with no ups and downs. All other accounts earn the investment mix. | GAP | 1 |
+
+**Simplifications in Release 1:** all accounts except cash use the same investment mix; the main plan assumes both spouses live to the horizon, and the survivor check covers the other case. Yearly dividends and interest are not taxed separately, so tax on large taxable accounts will be slightly low. The temporary extra deduction for people 65 and older ($6,000 each, 2025–2028) is left out, so tax in 2027 and 2028 may be slightly high for them. The 100% poverty-level floor for the health subsidy is used nationwide; in states that expanded Medicaid, the subsidy starts at 138%.
+
+### 7.6 Worked examples (2027 figures)
+
+| Case | Input | Expected |
+|---|---|---|
+| Claiming age | $3,000 a month at 67 | $2,100 at 62; $3,720 at 70 |
+| Spousal benefit at 62 | Other spouse's benefit at 67 is $3,000; none of their own | $1,500 − 35% = $975 |
+| Ordinary tax | Married, both under 65, $120,000 ordinary income | $9,904 |
+| Gains at 0% | $60,000 ordinary income plus $50,000 long-term gains | $2,704, all of it on ordinary income |
+| Gain on a sale | $50,000 sold, 60% cost basis | $20,000 gain |
+| Taxable Social Security | Married, $50,000 benefits, $60,000 other income | $40,850 |
+| Required withdrawal | Age 75, $500,000 on December 31 | $500,000 ÷ 24.6 = $20,325 |
+| Roth fill to 12% | Married, both under 65, $60,000 ordinary income | Convert $77,250. Income becomes $137,250, so any subsidy is lost |
+| Subsidy limit, two people | Income of $86,560, then $86,561 | Still eligible, then no subsidy |
+| Income for the subsidy | Two people under 65, $60,000 other income, $30,000 Social Security | $90,000, so no subsidy. Counting only the taxable part gives $85,500, which is wrong |
+| Smallest withdrawal near the upper limit* | $70,000 to pay before tax and health cost, all from pre-tax accounts | About $83,800, which keeps the subsidy. Simple repetition settles near $108,500 |
+| Smallest withdrawal near the lower limit* | $12,000 to pay, all from pre-tax accounts | $21,640, with the extra money saved. Simple repetition never settles |
+
+*\*Illustration with a made-up $30,000 benchmark premium and percentages rising evenly from 2.15% to 10.22%. Replace with official figures in the slice 2 tests.*
+
+---
+
+## 8. Settings, access and data (ADM, SEC)
+
+| ID | Requirement | From | Slice |
+|---|---|---|---|
+| ADM-01 | **App-wide assumptions,** changed in one place for every household: general and health inflation, return and volatility for each preset, readiness and guardrail limits, horizon chance, default lifestyle percentages by phase, freedom income patterns, income floor defaults, annuity payouts, care costs, survivor spending, buffer years and cash return. Kept in a separate settings area, not the main menu. | IDEA, CFP | 1 |
+| ADM-02 | **Official figures** (tax brackets, Medicare, subsidy, RMD and life tables) are updated once a year, view-only in the app, and show their year and source. | IDEA | 1 |
+| ADM-03 | Every result shows the assumptions and the figures' year it used. | CFP | 1 |
+| ADM-04 | **Changing assumptions needs a separate admin passcode.** An admin can also restore the sample households with one click. | IDEA, GAP | 1 |
+| SEC-01 | **Sign-in required** for every page, using a shared secret kept outside the code. | IDEA | 1 |
+| SEC-02 | **Never ask for** Social Security numbers, account numbers or bank names. | IDEA | 1 |
+| SEC-03 | **Multiple households:** save, rename, duplicate and delete. | IDEA, CFP | 1 |
+| SEC-04 | Show a short notice that the app is educational and not financial advice. | CFP | 1 |
+| SEC-05 | **Fictional households only.** Every page says so. People and accounts use nicknames. | IDEA | 1 |
+| SEC-06 | **Passcodes** are kept only in the hosting and GitHub secret settings, never in a repo. Repeated wrong tries are slowed or blocked, and sign-ins expire. | GAP | 1 |
+| SEC-07 | **Precision.** Balances are saved to the nearest $1,000. Calculations keep full precision, and results on screen are rounded and labeled as estimates. | IDEA, GAP | 1 |
+| SEC-08 | **Deleting a household** removes all of its data. | IDEA | 1 |
+
+### Default assumptions
+
+| Setting | Default | Basis |
+|---|---|---|
+| General inflation | 3.0% | CFP case studies |
+| Health inflation | 5.0% | CFP case studies |
+| Lifestyle by phase | 100% / 80% / 70% | Starting value, close to the research average of 1% less a year |
+| Pattern for freedom income | 100% / 50% / 50% | Starting value |
+| Ready: full plan / baseline | 85% / 95% | Product decision |
+| Guardrails: raise / trim | 95% / 60% | Product decision, tested in section 5 |
+| Horizon | Under 10% chance either spouse is alive | Starting value |
+| Survivor spending | 75% | CFP case studies |
+| Income floor: age / most of the portfolio to use | 85 / 50% | Starting values |
+| Spending buffer | 4 years | CFP case studies (4–5 years), tested in section 5 |
+| Cash return | 3.5% | Same survey as the investment mixes |
+
+### Annuity payout presets
+For a couple of the same age, paying as long as either is alive, per $100,000.
+
+| Age at purchase | Monthly payment | Yearly rate |
+|---|---|---|
+| 80 | $814 | 9.8% |
+| 85 | $1,016 | 12.2% |
+
+*Basis: November 2026 figures from [ReadyAimRetire](https://www.readyaimretire.com/tools/annuity-calculator). Other ages must be added from a published table. Many insurers stop selling these annuities between 85 and 95.*
+
+### Investment mix presets
+Used for the average return and the simulation. All are editable in Assumptions.
+
+| Preset | Stocks / bonds | Long-term yearly return | Simple average, used in the simulation | Volatility |
+|---|---|---|---|---|
+| Conservative | 30 / 70 | 6.0% | 6.2% | 7.1% |
+| Balanced | 50 / 50 | 6.4% | 6.8% | 9.3% |
+| Moderate | 60 / 40 | 6.6% | 7.1% | 10.6% |
+| Aggressive | 80 / 20 | 6.9% | 7.8% | 13.5% |
+
+*Basis: 20-year averages from the Horizon Actuarial 2026 survey of 43 investment advisors, as reported by [PortfolioLab](https://www.portfoliolab.app/capital-market-assumptions/horizon-actuarial): US large-cap stocks 7.02%, core bonds 5.10%. Volatility from an [earlier edition](https://www.associated-admin.com/zsvgml26/L338/338%20Pension/02.06.25/338P%20Horizon%20Report.pdf): 16.5% and 5.9%. Stock and bond mixes and the 0.2 correlation are starting values. Before fund fees. The survey expects about 2.4% inflation; the 3.0% default above is more cautious.*
+
+### Long-term care presets
+| Type | Yearly cost, today's dollars |
+|---|---|
+| In-home care, 44 hours a week | $80,000 |
+| Assisted living | $74,000 |
+| Nursing home, shared room | $115,000 |
+| Nursing home, private room | $130,000 |
+
+*Basis: 2025 national medians, [CareScout Cost of Care Survey](https://www.carescout.com/cost-of-care), rounded to $1,000. The app uses the survey's figure for the state the couple chooses. For example, assisted living is about $67,000 in Texas and $84,000 in California, and a private nursing home room is about $91,000 and $182,000. Default: 3 years, starting at 85, for one spouse. The length and age are starting values.*
+
+---
+
+## 9. Screens
+
+These describe what each screen must show and do. Mockups settle the layout.
+
+| Screen | Shows | Controls |
+|---|---|---|
+| **Households** | Saved households, last updated date, current status | Open, new, rename, duplicate, delete, load the sample |
+| **Setup** | Quick start first, then refine one step at a time: couple, accounts, homes, income, budget, health and care, legacy. Estimated values are marked. Progress is saved | Next, back, skip, "Did you forget?" list |
+| **Home** | **One answer:** "You could plan for $18,200 a month through 2044." **One chart:** the healthy path with "You are here." **Three cards:** Ready, what you could plan for, and "Would one of you be OK alone?" | Open any card, "This year," "What if?" or Details |
+| **What can we enjoy?** | "Your plan" and "You could plan for" side by side for each phase, how dependable each level is, room left, and the dollar values that trigger a trim or raise | Pattern, slider between phases, "What if markets fall?" button, add lifestyle items to a phase, income floor checkbox and its settings |
+| **This year** | Total to withdraw, monthly amount, withdrawals by account, tax to set aside, spending buffer | Print the one-page summary |
+| **What if?** | Original and adjusted side by side, changed inputs highlighted, difference in each key number | Sliders and fields for the inputs in CMP-02, stress test switches, then replace, save a copy or discard |
+| **Charts** | Income against spending; portfolio by tax type with poor, average and strong lines and the age money runs short, if it does; withdrawal rate by age | Market switch |
+| **Yearly table** | One row per year, as listed below | Export to CSV |
+| **Assumptions** | App-wide settings and official figures, with year and source | Edit settings; official figures are view-only |
+
+**Key numbers,** shown under Details and side by side in What if? Only the first three are cards on Home.
+- Ready, Close or Not yet, with both odds
+- Planned and possible yearly spending for each phase
+- Survivor result
+- Share of lifetime spending covered in poor markets
+- Highest withdrawal rate before Social Security
+- Spending buffer in years
+- Lifetime taxes
+
+**Chart details**
+- **Income chart:** withdrawals, part-time work, pension and Social Security are stacked, with spending as a line. Mark when the mortgage ends, Medicare starts and Social Security starts.
+- **Withdrawal rate chart:** show the age-based normal range. Mark the higher years before Social Security, the jump when required withdrawals begin, and years far below the range as "room to spend more."
+
+**Yearly table columns:** year; both ages; income by source; required withdrawals; Roth conversion; spending by label; health cost; federal and state tax; total withdrawals; money added back; withdrawal rate; balances by tax type; total before and after tax; any shortfall.
+
+**On every screen:** switches for monthly or yearly amounts and for today's or future dollars. Each updates every number at once.
+
+---
+
+## 10. Data
+
+| Record | Fields |
+|---|---|
+| **Household** | id, name, state, state tax rate, investment mix, legacy amount, home counts toward legacy (yes/no), phases (name, end year, lifestyle percentage, share of extra), pattern, extra horizon years, own health cost before 65 and from 65 (optional), income in each of the last two years (optional), version number |
+| **People** (list of two) | id, nickname, birth year, retirement year, life table, Social Security benefit at full retirement age, claiming age in months, current benefit if already claiming |
+| **Accounts** (list) | id, name, owner, tax type (cash, taxable, pre-tax, Roth, HSA), employer plan or IRA, left that employer in or after the year they turned 55 (yes/no), balance, cost basis %, include in plan (yes/no), set aside for (none, care, legacy, emergencies) |
+| **Income and spending** (one list) | id, name, type (income, spending or savings), category, label (baseline or lifestyle), paid from freedom income (yes/no), owner, amount, how often (monthly, yearly, once, every N years), start, end, own amount for each phase (optional), inflation type and custom rate, tax treatment, survivor share, account that savings go into, on/off |
+| **Homes** (list) | id, name, main or second home, value, mortgage payment, mortgage end year, sale year, net cash from sale |
+| **Long-term care** | on/off, type, state where care is expected, person, starting age, number of years, own yearly cost (optional) |
+| **Income floor** | on/off, age, what to cover, largest share of the portfolio, own purchase amount (optional) |
+| **Roth plan** | bracket to fill, first year, last year |
+| **Assumptions** (one for the whole app) | Every setting in section 8, date last changed |
+| **Yearly result row** | The yearly table columns in section 9 |
+
+Every field that uses a default is marked **estimated** until the couple confirms it (SET-18).
+
+**Categories:** housing, food, transport, travel, health, care, insurance, gifts, education, other; and for income: work, part-time, pension, annuity, rent, one-time.
+**Start and end** can be a year, a person's age, retirement, the sale of a home, or death.
+
+---
+
+## 11. Technical baseline
+
+- **Stack:** Next.js, TypeScript, Tailwind CSS, Recharts, Zod and PostgreSQL.
+- **The calculation engine is separate** from screens and database, so it can be tested alone.
+- **Build only what Release 1 uses.** Fields for later features are added when those features are built. Saved plans carry a version number, so they can be upgraded.
+- **Screens work on a phone, tablet and computer.**
+- **Speed targets:** yearly table under 50 ms; one simulation run under 500 ms. Freedom income and guardrail dollar values need many runs, so they may take several seconds and must show progress.
+
+---
+
+## 12. Release plan and acceptance
+
+### Slices
+Each slice goes through the full flow: spec, tests, build, approval, release.
+
+| Slice | What works at the end | Demo |
+|---|---|---|
+| **1. First answer** | Quick start and full setup, saved households, yearly table and charts, estimated health costs, **readiness, "what you could plan for" and adding real plans**, original vs. adjusted. Before tax | "We planned $180,000 a year. How much bigger could it be?" |
+| **2. Real-life costs** | Tax, required withdrawals, health subsidy, Medicare surcharge, Roth conversions, bridge, set-aside accounts | "What does a Roth conversion really cost before 65?" |
+| **3. Safe for life** | Spending buffer, guardrails, healthy path, "This year," survivor, stress tests, smallest fix | "Our portfolio is down by half. Are we OK?" |
+| **Add-on: income floor** (optional) | The guaranteed income floor (FLR-01 to FLR-06) | "How much of our basic spending is guaranteed for life?" |
+
+Slice 1 results are labeled **"First look: before tax, likely too high."** The label goes away after slice 2. Release 1 is done after slice 3. The income floor comes after that, so it can't delay the core safety features.
+
+**Before building slice 1,** show the mockups to two or three real couples, with both spouses present and made-up numbers. Watch where they stop, and ask the quieter spouse to explain the answer afterward.
+
+**If Release 1 needs to shrink,** cut in this order: income floor add-on, second home, one-page summary. Do not cut the two readiness tests, freedom income, spending buffer, guardrails, healthy path or stress tests.
+
+### Test households
+All are fictional. Exact expected numbers come from the generated test scenarios, checked by independent calculators.
+
+| # | Household | Must show |
+|---|---|---|
+| 1 | Bridge couple, 57 and 55, $1.5M–$2.6M | Withdrawals step down as the mortgage and pre-65 health costs end and Social Security begins |
+| 2 | Pre-tax-heavy couple, 58–64, $3M–$5M | Large required withdrawals later; the Roth trade-off, including subsidy loss |
+| 3 | Age-gap couple with a year-1 crash | Different retirement, Medicare and RMD dates; no negative balances |
+| 4 | One couple who are Close and one who are Not yet | Smallest fix each way, and each fix really does pass both tests |
+| 5 | **Couple aged 77 with half their portfolio left,** spending within the safe rate | "That's OK." The same result whatever the starting balance was |
+| 6 | Same couple at 77, spending well above the safe rate | Off track, outside the healthy range, with the smallest fix |
+| 7 | **Couple aged 95** | The horizon still extends beyond 95; a normal rate far higher than at 57 |
+| 8 | Couple relying on one large pension | Passes as a couple, warns on the survivor check |
+| 9 | Couple with an income floor who can afford only part of it | Coverage shown as a percentage, baseline covered first, nothing labeled as failed |
+| 10 | Couple with an HSA set aside for care | Not counted in readiness or freedom income; pays care first; years covered shown |
+| 11 | Preview: one bad year, then a recovery | Two small steps, then no more cuts |
+| 12 | Preview: one bad year, then average markets | Four equal steps, taken only from the extra; the original plan is untouched |
+| 13 | Quick start with only the 10 inputs | A first answer, with every default marked as estimated |
+| 14 | Already retired at 57, with one employer plan left at 56 and one left at 48 | Only the first is free of the early withdrawal penalty |
+| 15 | Couple who start Social Security at 62 while on a health subsidy | All of their benefits count as income for the subsidy |
+
+### Rules that must always hold
+- Guardrail adjustments depend only on that year's balance and what is ahead, never on the starting balance (GRD-03).
+- With the same balance and spending, being older never lowers the odds, unless income or costs change.
+- More savings never lowers freedom income, except where a tax or subsidy limit explains it.
+- The same inputs always give the same answer.
+- No balance goes below zero.
+
+---
+
+## 13. Research behind the decisions
+
+| Decision | What the research says | Source |
+|---|---|---|
+| Risk-based guardrails | Adjusting to the plan's odds gave the highest lifetime withdrawals of the methods Morningstar tested | [Morningstar](https://www.morningstar.com/retirement/how-find-your-perfect-withdrawal-rate-strategy) |
+| Not anchored to the starting withdrawal rate | Classic guardrails can call for deeper cuts than risk-based ones | [Kitces](https://www.kitces.com/blog/guyton-klinger-guardrails-retirement-income-rules-risk-based/) |
+| Baseline at 95%, not 100% | A 100% target may be too conservative. The 95% figure is a product choice | [Kitces](https://www.kitces.com/?p=52042) |
+| Lifestyle declines with age | Average spending falls about 1% a year after inflation. This is an average, not a rule | [Blanchett, 2014](https://www.financialplanningassociation.org/sites/default/files/2020-09/MAY14%20JFP%20Blanchett_0.pdf) |
+| Horizon from life tables | Official death probabilities by age. The table covers the general population; wealthier people tend to live longer, so couples can add years | [Social Security Administration](https://www.ssa.gov/oact/STATS/table4c6.html) |
+| More extra early, some for comfort late | Enjoyment from extra spending falls as health declines. The authors note that spending on help and care can work the other way | [Finkelstein, Luttmer and Notowidigdo, 2013](https://www.nber.org/papers/w14089) |
+| Roth trade-off, no recommendation | Advisors disagree on converting before 65, when health subsidies are at stake | [Kiplinger](https://www.kiplinger.com/taxes/tax-planning/retiring-early-aca-subsidy-could-be-a-tax-headache), [Mercer Advisors](https://www.merceradvisors.com/?p=62487) |
+| Spending buffer inside the chosen mix | Studies found large separate cash reserves can lower long-term results, and that yearly rebalancing already sells what held up best. Our own test agrees (section 5) | [Kitces](https://www.kitces.com/blog/are-cash-reserve-retirement-strategies-really-necessary/) |
+| Annuity late in life, and only part of the money | Couples generally do best waiting until 74 to 89, and converting only part of their savings | [Center for Retirement Research](https://crr.bc.edu/annuitization-keeping-your-options-open/) |
+| HSA set aside for care | Rules for care costs, premiums and what happens at death | [IRS Publication 969](https://www.irs.gov/publications/p969) |
+| Social Security estimate must assume work stops | The official statement assumes earnings continue until claiming | [Social Security Administration](https://www.ssa.gov/policy/docs/briefing-papers/bp2020-01.html) |
+
+---
+
+## 14. Before each slice
+
+No product decisions are open. These facts must be confirmed at official sources before the tests that use them.
+
+| Needed for | Confirm |
+|---|---|
+| Slice 1 | 2027 health premiums by age and Medicare Part B; latest survey volatility for the investment presets; life table |
+| Slice 2 | Income definitions for the health subsidy and Medicare surcharge; which care costs qualify for tax-free HSA withdrawals; 2027 tax brackets and deductions, health subsidy, Medicare surcharge and RMD tables |
+| Slice 3 | Annuity payouts for every age from 70 to 90. Review the guardrail limits, the freedom income pattern and the 10% horizon chance with the test households. All are editable in Assumptions |
+
+---
+
+## 15. Change log
+
+| Version | Change |
+|---|---|
+| 1.4 | Clarified before detailed specs: withdrawal calculation near subsidy limits, income definitions for health costs, missing data fields, cash order, annuity tax. Income floor is now an optional add-on after slice 3 |
+| 1.3 | Approved. Access and data rules moved here from the project plan; shared random-number file for testing. No new features |
+| 1.2 | Downturn message replaced by a "What if markets fall?" preview; alerts about real markets moved to the backlog |
+| 1.1 | A needed cut is spread evenly over the buffer years and stops if markets recover |
+| 1.0 | User review applied: quick start, simpler Home, plain words, monthly view, phases by year, Ready / Close / Not yet. Spending buffer now comes before guardrails. First answer moved into slice 1. One withdrawal order |
+| 0.10 | Set-aside accounts and the optional guaranteed income floor added; guardrail trim limit changed to 60% |
+| 0.9 | Freedom income is now a planned lifestyle level for each phase, solved by the app; phase minimums removed; guardrails protect that level; care costs by state |
+| 0.8 | Lifestyle by phase; guardrails built into freedom income; yearly check-in moved to the backlog; readiness test explained; strategy map, return and care-cost presets added |
+| 0.7 | One complete document: Release 1 formulas, screens and data fields added |
+| 0.6 | Focus on spending down safely; organized around four questions; later features moved to the backlog |
