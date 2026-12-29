@@ -1,21 +1,21 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.8. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.10. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
-- Only [data-model.md](data-model.md) is drafted. The other files are planned.
+- Only [data-model.md](data-model.md) is written and approved. The other files are planned.
 - Questions that affect these specs are in [open-questions.md](../product/open-questions.md).
 
 ## Slice 1
 
-61 IDs. CMP-02, CMP-03 and CAL-27 span slices 1 to 3; only their slice 1 parts belong here.
+62 IDs. CMP-02, CMP-03 and CAL-27 span slices 1 to 3; only their slice 1 parts belong here.
 
 | PRD ID | Topic | Main spec | Also in |
 |---|---|---|---|
 | SET-01 | Couple and who the app accepts | screens/setup.md | data-model.md |
 | SET-19 | Retirement year and working years | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-02 | Accounts | screens/setup.md | data-model.md |
-| SET-03 | Investment mix | screens/setup.md | data-model.md |
+| SET-03 | Investment mix | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-04 | Yearly baseline and lifestyle | screens/setup.md | data-model.md |
 | SET-05 | "Did you include?" reminder | screens/setup.md |  |
 | SET-20 | Large expenses | screens/setup.md | data-model.md, rules/slice-1.md |
@@ -56,6 +56,7 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.8. Paths st
 | CAL-16 | Health costs before 65 | rules/slice-1.md |  |
 | CAL-18 | Health costs from 65 | rules/slice-1.md |  |
 | CAL-20 | Simulation | rules/slice-1.md |  |
+| CAL-36 | Overall mix | rules/slice-1.md | data-model.md |
 | CAL-21 | Odds | rules/slice-1.md |  |
 | CAL-22 | Horizon | rules/slice-1.md |  |
 | CAL-23 | Freedom income | rules/slice-1.md |  |

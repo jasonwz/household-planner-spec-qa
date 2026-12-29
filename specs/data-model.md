@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Draft, not approved. Based on PRD version 1.8, section 10.
+**Status:** Approved. Based on PRD version 1.10, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -8,7 +8,7 @@ This lists what the app saves for Release 1, and the yearly row it calculates.
 
 - **Default:** `required` means the couple must enter it. `none` means it can stay empty.
 - **Slice:** the first slice that needs the field. Leave a field out until then. `Add-on` is the income floor, built after Release 1.
-- **Basis:** where the entry comes from. **Proposed** means the PRD doesn't say, and a person must approve it. **Q-46** and similar point to a calculation question in [open-questions.md](../product/open-questions.md). None of them would change a field.
+- **Basis:** where the entry comes from. **Added** means the PRD doesn't say, and it was approved with this model. **Q-54** and similar point to a calculation question in [open-questions.md](../product/open-questions.md).
 
 ## Types and units
 
@@ -21,12 +21,12 @@ This lists what the app saves for Release 1, and the yearly row it calculates.
 | percent | Percentage points: 3.5 means 3.5% |
 | year | Four-digit calendar year. A first or last year is included (CAL-34) |
 | age | Whole years: calendar year − birth year (CAL-34) |
-| integer, boolean, date | As usual. Dates are YYYY-MM-DD |
+| integer, number, boolean, date | As usual. A number can have decimals. Dates are YYYY-MM-DD |
 | choice | One of the listed values |
 | ref | The id of another record in the same household |
 | list, record | Defined in its own table |
 
-"Today's dollars" means dollars of the start year. Field names and these formats are Proposed.
+"Today's dollars" means dollars of the start year. Field names and these formats are Added.
 
 A first or last year can be typed as a person's age. The app saves the year (section 10).
 
@@ -40,27 +40,27 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
 | `retirementYear` | year | At most 5 years after `startYear`. Past years allowed | required | 1 | SET-19 |
-| `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | none | 1 | Section 8; list Proposed |
-| `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Proposed |
-| `investmentMix` | choice | `conservative`, `balanced`, `moderate`, `aggressive` | `moderate` | 1 | SET-03, section 8 |
+| `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | none | 1 | Section 8; list Added |
+| `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Added |
+| `investmentMix` | choice | Preset: `conservative`, `balanced`, `moderate`, `aggressive`. Used for every account without its own `stockPercent` | `moderate` | 1 | SET-03, section 8 |
 | `yearlyBaseline` | money | Without mortgage, health, care or large expenses | required | 1 | SET-04 |
 | `yearlyLifestyle` | money | Amount for the first phase | required | 1 | SET-04, SET-06 |
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
 | `homeCountsTowardLegacy` | boolean | Main home only | false | 1 | SET-14 |
 | `phases` | list | Exactly 3 Phase records, in order | see Phase | 1 | SET-06 |
 | `pattern` | choice | `funAndComfort`, `funFirst`, `even`, `custom` | `funAndComfort` | 1 | ENJ-02 |
-| `extraHorizonYears` | integer | 0 to 20 | 0 | 1 | RDY-02; range Proposed |
+| `extraHorizonYears` | integer | 0 to 20 | 0 | 1 | RDY-02; range Added |
 | `people` | list | Exactly 2 Person records | required | 1 | SET-01 |
 | `accounts` | list | Account records | empty | 1 | SET-02 |
 | `largeExpenses` | list | LargeExpense records | empty | 1 | SET-20 |
 | `income` | list | Income records | empty | 1 | SET-08, SET-09 |
-| `homes` | list | Home records. At most 2 owned in any year, not counting a home from its sale year on | empty | 1 | SET-11, section 10; sale year Proposed |
+| `homes` | list | Home records. At most 2 owned in any year, not counting a home from its sale year on | empty | 1 | SET-11, section 10; sale year Added |
 | `longTermCare` | record | One LongTermCare record | see LongTermCare | 1 | SET-13 |
 | `rothPlan` | record | One RothPlan record | none | 2 | CAL-15 |
 | `incomeFloor` | record | One IncomeFloor record | none | Add-on | FLR-01 |
-| `estimatedFields` | list | Paths of fields still using a default, such as `people[0].claimingAge` | set by the app | 1 | SET-18; format Proposed |
+| `estimatedFields` | list | Paths of fields still using a default, such as `people[0].claimingAge` | set by the app | 1 | SET-18; format Added |
 
-Yearly amounts typed as monthly are multiplied by 12 before saving (Proposed).
+Yearly amounts typed as monthly are multiplied by 12 before saving (Added).
 
 ## Phase
 
@@ -68,7 +68,7 @@ Yearly amounts typed as monthly are multiplied by 12 before saving (Proposed).
 |---|---|---|---|---|---|
 | `name` | text | | Active years, Slower years, Later years | 1 | Section 1 |
 | `lastYear` | year | Later than the phase before. Empty for the third phase only | the year before the older spouse turns 75, then 85 | 1 | SET-06 |
-| `lifestylePercent` | percent | 0 to 200. The first phase is always 100 | 100, 80, 70 | 1 | SET-06, section 8; range Proposed |
+| `lifestylePercent` | percent | 0 to 200. The first phase is always 100 | 100, 80, 70 | 1 | SET-06, section 8; range Added |
 | `shareOfExtra` | percent | 0 to 100 | 100, 50, 50 | 1 | ENJ-02, section 8 |
 | `raise` | money | Extra lifestyle the couple chose for this phase | 0 | 1 | ENJ-11 |
 
@@ -83,10 +83,10 @@ The first phase starts in `retirementYear`. Each later phase starts the year aft
 | `birthYear` | year | When the household is created: age 50 to 64 in `startYear`, and at most 3 years from the other person | required | 1 | SET-01 |
 | `lifeTable` | choice | `male`, `female`, `average` | `average` | 1 | SET-01, section 8 |
 | `benefitAt67` | money | Per month. 0 if none. Empty if `currentBenefit` is filled in | required | 1 | SET-07 |
-| `currentBenefit` | money | Per month, received now, without any spousal amount. Only if already claiming | none | 1 | SET-07, CAL-04; separate field Proposed |
-| `claimingAge` | age | 62 to 70. Not before `retirementYear`. If already claiming, the age they started | 67, or the age in the retirement year if later | 1 | SET-07, section 8 |
-| `ownHealthCostBefore65` | money | Empty means use the estimate | none | 1 | SET-12, Q-46 |
-| `ownHealthCostFrom65` | money | Empty means use the estimate | none | 1 | SET-12, Q-46 |
+| `currentBenefit` | money | Per month, received now, without any spousal amount. Only if already claiming | none | 1 | SET-07, CAL-04; separate field Added |
+| `claimingAge` | age | 62 to 70, as entered. If already claiming, the age they started | 67 | 1 | SET-07, section 8 |
+| `ownHealthCostBefore65` | money | Empty means use the estimate | none | 1 | SET-12 |
+| `ownHealthCostFrom65` | money | Empty means use the estimate | none | 1 | SET-12 |
 
 ## Account
 
@@ -96,13 +96,14 @@ The first phase starts in `retirementYear`. Each later phase starts the year aft
 | `name` | text | | required | 1 | SEC-02, SEC-05 |
 | `owner` | choice | A person's id, or `joint` for cash and taxable only | required | 1 | SET-02 |
 | `taxType` | choice | `cash`, `taxable`, `preTax`, `roth`, `hsa` | required | 1 | SET-02 |
-| `planType` | choice | `employerPlan`, `government457b`, `ira`. Pre-tax and Roth only | `ira` for Roth accounts and in quick start, otherwise required | 1 | Section 10, section 8; Roth default Proposed |
+| `planType` | choice | `employerPlan`, `government457b`, `ira`. Pre-tax and Roth only | `ira` for Roth accounts and in quick start, otherwise required | 1 | Section 10, section 8; Roth default Added |
 | `leftEmployerAt55OrLater` | boolean | Employer plan only | true if `retirementYear` ≥ the owner's `birthYear` + 55 | 1 | SET-02, CAL-14 |
 | `balance` | money | A total. Rounded to the nearest $1,000 when saved | required | 1 | SET-02, SEC-07 |
+| `stockPercent` | percent | 0 to 100. The rest is bonds. Not for cash. Empty means use the household preset | none | 1 | SET-03, section 10 |
 | `costBasisPercent` | percent | 0 or more. Taxable only. Above 100 is treated as 100 | 50 | 1 | SET-02, CAL-09, section 8 |
 | `rothContributions` | money | A total. Roth only | none | 2 | RDY-04 |
 | `includeInPlan` | boolean | | true | 1 | SET-02 |
-| `setAsideFor` | choice | `none`, `care`, `legacy`, `emergencies` | `none` | 2 | SET-17, Q-52 |
+| `setAsideFor` | choice | `none`, `care`, `legacy`, `emergencies` | `none` | 2 | SET-17 |
 
 In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA savings are split evenly between the two people (section 8).
 
@@ -114,10 +115,10 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 | `name` | text | | required | 1 | SET-20 |
 | `amount` | money | Each time. 40000 or more | required | 1 | SET-20 |
 | `label` | choice | `baseline`, `lifestyle` | required | 1 | SET-20 |
-| `paidFromFreedomIncome` | boolean | Lifestyle only | false | 1 | ENJ-11; lifestyle only is Proposed |
+| `paidFromFreedomIncome` | boolean | Lifestyle only | false | 1 | ENJ-11; lifestyle only is Added |
 | `firstYear` | year | | required | 1 | SET-20 |
-| `everyNYears` | integer | 1 to 50. Empty means once | none | 1 | SET-20; range Proposed |
-| `lastYear` | year | Only when repeating. Empty means the plan's last year | none | 1 | SET-20; empty is Proposed |
+| `everyNYears` | integer | 1 to 50. Empty means once | none | 1 | SET-20; range Added |
+| `lastYear` | year | Only when repeating. Empty means the plan's last year | none | 1 | SET-20; empty is Added |
 | `on` | boolean | | true | 1 | SET-20 |
 
 ## Income
@@ -127,13 +128,13 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 | `id` | id | | created by the app | 1 | Section 10 |
 | `name` | text | | required | 1 | Section 10 |
 | `category` | choice | `partTime`, `pension`, `annuity`, `rent`, `oneTime` | required | 1 | Section 10 |
-| `owner` | choice | A person's id, or `joint`. Pension and annuity need a person | required | 1 | Section 10; the person rule is Proposed |
+| `owner` | choice | A person's id, or `joint`. Pension and annuity need a person | required | 1 | Section 10; the person rule is Added |
 | `amount` | money | Pension and annuity: dollars of its first year. Others: today's dollars | required | 1 | SET-08, SET-09 |
-| `firstYear` | year | Part-time and rent: `retirementYear` or later | required | 1 | SET-08, SET-09 |
-| `lastYear` | year | Empty means the plan's last year. One-time: same as `firstYear` | none | 1 | SET-09; empty is Proposed |
+| `firstYear` | year | As entered. Part-time work and rent count only from `retirementYear` | required | 1 | SET-08, SET-09 |
+| `lastYear` | year | Empty means the plan's last year. One-time: same as `firstYear` | none | 1 | SET-09; empty is Added |
 | `linkedHome` | ref | A home. Rent only. The rent stops when that home is sold, or in `lastYear` if that is earlier | none | 1 | SET-09, section 10 |
-| `yearlyIncrease` | percent | 0 to 10. Pension and annuity only | 0 | 1 | SET-08; range and default Proposed |
-| `taxTreatment` | choice | `ordinary`, `taxFree` | `ordinary` | 1 | SET-09; default Proposed |
+| `yearlyIncrease` | percent | 0 to 10. Pension and annuity only | 0 | 1 | SET-08; range and default Added |
+| `taxTreatment` | choice | `ordinary`, `taxFree` | `ordinary` | 1 | SET-09; default Added |
 | `survivorSharePercent` | percent | 0 to 100. Pension and annuity only | 50 | 1 | SET-08 |
 | `on` | boolean | | true | 1 | SET-09 |
 
@@ -146,7 +147,7 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 | `kind` | choice | `main`, `second`. A rental is `second` | required | 1 | SET-11, section 10 |
 | `value` | money | A total. Needed if the home counts toward legacy | none | 1 | SET-14 |
 | `mortgagePayment` | money | Per month. Does not rise with inflation | 0 | 1 | SET-11 |
-| `mortgageFirstYear` | year | Empty means it is already being paid | none | 1 | SET-11; empty is Proposed |
+| `mortgageFirstYear` | year | Empty means it is already being paid | none | 1 | SET-11; empty is Added |
 | `mortgageLastYear` | year | Needed if there is a payment. Payments stop earlier if the home is sold | none | 1 | SET-11, CAL-34 |
 | `saleYear` | year | Empty means no planned sale | none | 1 | SET-11 |
 | `netCashFromSale` | money | One total. Needed with `saleYear` | none | 1 | SET-11 |
@@ -161,10 +162,10 @@ A couple who rents has no Home record.
 |---|---|---|---|---|---|
 | `on` | boolean | | true | 1 | SET-13 |
 | `careType` | choice | `inHome`, `assistedLiving`, `nursingHomeShared`, `nursingHomePrivate` | `assistedLiving` | 1 | SET-13, section 8 |
-| `state` | choice | Two-letter code, 50 states and DC | the household's `state` | 1 | SET-13; default Proposed |
-| `person` | ref | A person | the younger spouse. If born the same year, the second person listed | 1 | SET-13; tie Proposed |
-| `startAge` | age | Current age to 110 | 85 | 1 | SET-13, section 8; range Proposed |
-| `years` | integer | 1 to 20 | 3 | 1 | SET-13, section 8; range Proposed |
+| `state` | choice | Two-letter code, 50 states and DC | the household's `state` | 1 | SET-13; default Added |
+| `person` | ref | A person | the younger spouse. If born the same year, the second person listed | 1 | SET-13; tie Added |
+| `startAge` | age | Current age to 110 | 85 | 1 | SET-13, section 8; range Added |
+| `years` | integer | 1 to 20 | 3 | 1 | SET-13, section 8; range Added |
 | `ownYearlyCost` | money | Dollars of the start year. Empty means use the preset | none | 1 | Section 10 |
 
 ## RothPlan
@@ -172,7 +173,7 @@ A couple who rents has no Home record.
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
 | `bracketToFill` | choice | `12`, `22`, `24` (percent) | required | 2 | CAL-15 |
-| `firstYear` | year | `retirementYear` or later | required | 2 | CAL-15 |
+| `firstYear` | year | `retirementYear` or later when entered | required | 2 | CAL-15, Q-54 |
 | `lastYear` | year | `firstYear` or later | required | 2 | CAL-15 |
 
 ## IncomeFloor
@@ -195,6 +196,11 @@ One record for the whole app, editable only by an admin (ADM-01, ADM-04). Offici
 | `generalInflation` | percent | | 3.0 | 1 | Section 8 |
 | `healthInflation` | percent | | 5.0 | 1 | Section 8 |
 | `cashReturn` | percent | | 3.5 | 1 | Section 8 |
+| `stockAverageReturn` | percent | Simple average | 8.38 | 1 | Section 8, CAL-36 |
+| `stockVolatility` | percent | | 16.5 | 1 | Section 8, CAL-36 |
+| `bondAverageReturn` | percent | Simple average | 5.27 | 1 | Section 8, CAL-36 |
+| `bondVolatility` | percent | | 5.9 | 1 | Section 8, CAL-36 |
+| `stockBondCorrelation` | number | −1 to 1 | 0.2 | 1 | Section 8, CAL-36 |
 | `mixPresets` | list | 4 MixPreset records | see MixPreset | 1 | Section 8 |
 | `readyFullPlanOdds` | percent | | 85 | 1 | RDY-01 |
 | `readyBaselineOdds` | percent | | 95 | 1 | RDY-01 |
@@ -205,12 +211,11 @@ One record for the whole app, editable only by an admin (ADM-01, ADM-04). Offici
 | `patterns` | list | 3 percents for each named pattern | `funAndComfort` 100, 50, 50; `funFirst` 100, 50, 0; `even` 100, 100, 100 | 1 | ENJ-02 |
 | `largeExpenseMinimum` | money | | 40000 | 1 | SET-20 |
 | `maxWorkingYears` | integer | | 5 | 1 | SET-19 |
-| `entryCheckPercent` | percent | Share of total investments that prompts a question | 10 | 1 | SET-15, Q-47 |
-| `healthCostPriceYear` | year | Price year of the four health presets below | 2027 | 1 | Section 8 |
+| `entryCheckPercent` | percent | Share of total investments that prompts a question | 10 | 1 | SET-15 |
+| `healthCostPriceYear` | year | Price year of the three health presets below | 2027 | 1 | Section 8 |
 | `premiumAt40` | money | Per month, before the age adjustment | 703 | 1 | Section 8 |
 | `outOfPocketBefore65` | money | Per person | 2500 | 1 | Section 8 |
 | `otherHealthFrom65` | money | Per person: supplement, drug plan and out of pocket | 5000 | 1 | Section 8 |
-| `supplementFrom65` | money | Per person. The part of `otherHealthFrom65` that HSA money can't pay | 3740 | 1 | CAL-07; amount from section 8, separate field Proposed |
 | `careCostPriceYear` | year | Price year of `careCosts` | 2025 | 1 | Section 8 |
 | `careCosts` | list | Money for each care type: national, and by state | national: 80000, 74000, 115000, 130000, in the order of `careType`. States come from section 14 | 1 | Section 8 |
 | `careStartAge` | age | | 85 | 1 | Section 8 |
@@ -218,7 +223,7 @@ One record for the whole app, editable only by an admin (ADM-01, ADM-04). Offici
 | `bufferYears` | integer | | 4 | 1 | CAL-07, ENJ-09 |
 | `raiseOdds` | percent | | 95 | 3 | GRD-01 |
 | `trimOdds` | percent | | 60 | 3 | GRD-01 |
-| `survivorSpending` | percent | | 75 | 3 | RDY-03, Q-52 |
+| `survivorSpending` | percent | | 75 | 3 | RDY-03, CAL-30 |
 | `survivorCheckYears` | integer | Years from now until the first death | 10 | 3 | RDY-03 |
 | `floorAge` | age | 70 to 90 | 85 | Add-on | Section 8 |
 | `floorMaxPortfolioPercent` | percent | | 50 | Add-on | Section 8 |
@@ -234,26 +239,25 @@ Preset costs are raised by health inflation from their price year to the start y
 |---|---|---|---|---|---|
 | `key` | choice | `conservative`, `balanced`, `moderate`, `aggressive` | required | 1 | SET-03 |
 | `stockPercent` | percent | Bonds are the rest | 30, 50, 60, 80 | 1 | Section 8 |
-| `longTermReturn` | percent | Used in the yearly table | 6.0, 6.4, 6.6, 6.9 | 1 | CAL-27 |
-| `simpleAverageReturn` | percent | Used in the simulation | 6.2, 6.8, 7.1, 7.8 | 1 | CAL-20 |
-| `volatility` | percent | Used in the simulation | 7.1, 9.3, 10.6, 13.5 | 1 | CAL-20 |
+
+The household's overall mix, its average return, volatility and long-term return are calculated, not saved (CAL-36).
 
 ## YearlyRow
 
-One row per plan year. Calculated each time and not saved (Proposed). Values keep full precision and are in that year's dollars; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one value for each choice.
+One row per plan year. Calculated each time and not saved (Added). Values keep full precision and are in that year's dollars; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one value for each choice.
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
 | `year` | year | | calculated | 1 | Section 9 |
 | `ages` | list | One age for each person | calculated | 1 | Section 9 |
 | `status` | choice | `working`, `retired` | calculated | 1 | Section 9, CAL-35 |
-| `incomeBySource` | list | By source: Social Security, each income category, net cash from home sales | calculated | 1 | ENJ-04; home sales Proposed |
+| `incomeBySource` | list | By source: Social Security, each income category, net cash from home sales | calculated | 1 | ENJ-04; home sales Added |
 | `spendingByLabel` | list | By `baseline` and `lifestyle`. Baseline includes the mortgage and care. Large expenses and health costs are left out, because they have their own fields | calculated | 1 | ENJ-04; see Display choices |
 | `largeExpenses` | money | | calculated | 1 | Section 9 |
 | `healthCost` | money | | calculated | 1 | ENJ-04 |
 | `totalWithdrawals` | money | | calculated | 1 | ENJ-04 |
 | `moneyAddedBack` | money | | calculated | 1 | CAL-06 |
-| `balancesByTaxType` | list | By `taxType`, at the end of the year | calculated | 1 | ENJ-04; year end Proposed |
+| `balancesByTaxType` | list | By `taxType`, at the end of the year | calculated | 1 | ENJ-04; year end Added |
 | `totalBeforeTax` | money | | calculated | 1 | ENJ-04 |
 | `shortfall` | money | 0 when everything is paid | calculated | 1 | ENJ-04 |
 | `requiredWithdrawals` | money | | calculated | 2 | CAL-13 |
@@ -266,13 +270,13 @@ One row per plan year. Calculated each time and not saved (Proposed). Values kee
 ## Rules across records
 
 - Age, age-gap and retirement limits are checked when a household is created, not when it is updated later (SET-01).
-- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts by inflation, except mortgage payments, pensions and annuities (CAL-34).
-- Changing `retirementYear` also moves part-time work, and moves rent and claiming ages if they would start too early (SET-19).
+- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34).
+- Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent and Social Security on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07).
 - Test households 5, 6 and 7 in PRD section 12 skip the entry limits and go straight to the calculation.
 - Deleting a household deletes every record in it (SEC-08).
-- Every `ref` must point to a record in the same household. A record in use can't be deleted until the records pointing to it change (Proposed).
-- A last year can't come before its first year (Proposed).
-- Entry warnings never block saving (SET-15). The limits in these tables do (Proposed).
+- Every `ref` must point to a record in the same household. A record in use can't be deleted until the records pointing to it change (Added).
+- A last year can't come before its first year (Added).
+- Entry warnings never block saving (SET-15). The limits in these tables do (Added).
 
 ## Display choices for the screen specs
 
@@ -280,5 +284,5 @@ These answers to Q-43 change no saved field or result. They move to the screen s
 
 - **Yearly table columns:** mortgage and care appear under baseline. Large expenses and health costs appear only in their own columns, so nothing is counted twice (ENJ-04).
 - **Working years:** the yearly table also shows one-time income and home sales, not only growth and large expenses (ENJ-04, CAL-35).
-- **Monthly view:** in the yearly table, balances and large expenses are not divided by 12 (ENJ-08).
+- **Monthly view:** balances and large expenses are never divided by 12, on any screen (ENJ-08).
 - **"On track" and "Off track":** used only when the retirement year is before the start year (RDY-01).
