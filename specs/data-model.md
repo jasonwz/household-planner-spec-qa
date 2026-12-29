@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.12, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.13, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -36,13 +36,13 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 |---|---|---|---|---|---|
 | `id` | id | | created by the app | 1 | Section 10 |
 | `version` | integer | 1 or more. Version of the saved format, used for upgrades | 1 | 1 | Section 11 |
-| `name` | text | A nickname | required | 1 | SEC-03, SEC-05 |
+| `name` | text | A nickname | filled in by quick start, otherwise required | 1 | SET-18, SEC-03, SEC-05 |
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
 | `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`, on create and update. Past years allowed | required | 1 | SET-19 |
 | `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | none | 1 | Section 8; list Added |
 | `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Added |
-| `investmentMix` | choice | Preset: `conservative`, `balanced`, `moderate`, `aggressive`. Used for every account without its own `stockPercent` | `moderate`, already selected in quick start | 1 | SET-03, SET-18, section 8 |
+| `investmentMix` | choice | Preset: `conservative`, `balanced`, `moderate`, `aggressive`. Used for every account without its own `stockPercent` | `moderate`, already selected in quick start. Marked estimated until the couple picks a preset or confirms Moderate | 1 | SET-03, SET-18, section 8 |
 | `yearlyBaseline` | money | Without mortgage, health, care or large expenses | required | 1 | SET-04 |
 | `yearlyLifestyle` | money | Amount for the first phase | required | 1 | SET-04, SET-06 |
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
@@ -165,7 +165,7 @@ Two main homes may overlap while the couple buys one and sells the other. The ma
 | `careType` | choice | `inHome`, `assistedLiving`, `nursingHomeShared`, `nursingHomePrivate` | `assistedLiving` | 1 | SET-13, section 8 |
 | `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | the household's `state` | 1 | SET-13, section 8; default Added |
 | `person` | ref | A person | the younger spouse. If born the same year, the second person listed | 1 | SET-13; tie Added |
-| `startAge` | age | At most 110. Only when the household is created, at least the person's current age (in `startYear`) | 85 | 1 | SET-13, section 8; range Added |
+| `startAge` | age | At most 110. Only when the household is created, at least the person's current age (in `startYear`). Care counts only from `retirementYear` | 85 | 1 | SET-13, CAL-35, section 8; range Added |
 | `years` | integer | 1 to 20 | 3 | 1 | SET-13, section 8; range Added |
 | `ownYearlyCost` | money | Dollars of the start year. Empty means use the preset | none | 1 | Section 10 |
 
@@ -275,7 +275,7 @@ Spending includes the plans the couple has added from freedom income: each phase
 ## Rules across records
 
 - The age, age-gap, earliest claiming age and care start age limits are checked only when a household is created, not when it is updated later (SET-01, SET-07; care start age is Added). The retirement year limit always applies, on create and update (SET-19).
-- After a later update, care years already in the past are skipped (Added).
+- Care years before `retirementYear` are not counted (SET-13, CAL-35). After a later update, care years already in the past are skipped (Added).
 - When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34).
 - Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent, Social Security, pensions, annuities and Roth conversions on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07, CAL-35, CAL-15; annuities Added).
 - Test households 5, 6 and 7 in PRD section 12 skip the entry limits and go straight to the calculation.
