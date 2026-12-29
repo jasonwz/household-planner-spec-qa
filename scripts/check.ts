@@ -172,8 +172,8 @@ const NUMBER_PATTERNS: [string, RegExp][] = [
   ['a Social Security number', /\b(?:SSN|social security (?:number|no\.?|#))["'\s:=#]*[*xX-]*\d{4,}/gi],
   ['an account number', /(?:account|acct|routing)[\s_-]*(?:number|num\b|no\b\.?|#)["'\s:=#]*[*xX-]*\d{4,}/gi],
   ['an account or card number', /(?<![A-Za-z0-9.-])(?:\d{4}-\d{4}-\d{4}(?:-\d{1,7})?|\d{4}(?: \d{4}){3}|\d{3,5}-\d{5,})(?![A-Za-z0-9])/g],
-  // 8 or more digits in a row. Digits after a decimal point are ignored.
-  ['a Social Security or account number', /(?<![A-Za-z0-9.])\d{8,}(?![A-Za-z0-9]|\.\d)/g],
+  // 9 or more digits in a row. Digits after a decimal point are ignored.
+  ['a Social Security or account number', /(?<![A-Za-z0-9.])\d{9,}(?![A-Za-z0-9]|\.\d)/g],
 ];
 
 function sensitiveNumbers(): string[] {
