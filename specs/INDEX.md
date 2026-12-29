@@ -1,6 +1,6 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.5. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.8. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
 - Only [data-model.md](data-model.md) is drafted. The other files are planned.
@@ -8,7 +8,7 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.5. Paths st
 
 ## Slice 1
 
-60 IDs. CMP-02, CMP-03 and CAL-27 span slices 1 to 3; only their slice 1 parts belong here.
+61 IDs. CMP-02, CMP-03 and CAL-27 span slices 1 to 3; only their slice 1 parts belong here.
 
 | PRD ID | Topic | Main spec | Also in |
 |---|---|---|---|
@@ -27,11 +27,12 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.5. Paths st
 | SET-12 | Health costs | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-13 | Long-term care | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-14 | Legacy | screens/setup.md | data-model.md, rules/slice-1.md |
-| SET-15 | Entry checks | screens/setup.md |  |
+| SET-15 | Entry checks | screens/setup.md | data-model.md |
 | SET-16 | Sample households | screens/households.md |  |
 | SET-18 | Quick start | screens/setup.md | data-model.md |
 | RDY-01 | Two readiness tests | rules/slice-1.md | screens/home.md |
 | RDY-02 | How long the money must last | rules/slice-1.md | data-model.md |
+| RDY-05 | Result and odds when a plan isn't Ready | screens/home.md | screens/what-can-we-enjoy.md, screens/what-if.md |
 | ENJ-01 | Your plan and what you could plan for | screens/what-can-we-enjoy.md | rules/slice-1.md |
 | ENJ-02 | Patterns and slider | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
 | ENJ-04 | Yearly cash flow table | screens/yearly-table.md | data-model.md |

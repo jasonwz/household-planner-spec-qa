@@ -22,6 +22,8 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 | Working years longer than 5, with salary, savings, employee contributions and employer match | Release 1 is for spending down. For couples who have saved enough, timing matters more than a few years of savings | The product serves people still saving |
 | Detailed budget by category, with starter amounts and an end date for each item | The answer is meant to be right in direction. Two yearly totals and large expenses are enough | Users can't estimate their totals |
 | Expenses under $40,000 as separate items | They barely move the answer. They belong in the yearly totals | An admin can already lower the minimum in Assumptions |
+| Suggested fixes, such as "work 2 more years" or "trim lifestyle by $10,000," and the odds if the couple only trims in poor markets | Leading. The couple decides what to change | Users ask the app to suggest options |
+| Plain-language reasons for a result, or a list of the inputs behind it | A plan can miss for many reasons, so naming one is a guess | Users ask why |
 | Birth months and part-years | Whole years are accurate enough for the direction of the answer | Exact dates change a decision |
 | Income from the two years before retirement, for the Medicare surcharge | Only affects up to two years, and the surcharge can be appealed after stopping work | Users retiring at 63 or later ask for it |
 | Singles, with single tax rates throughout and higher care assumptions | Release 1 serves couples. The survivor check already builds the single tax rules | First candidate after Release 1 |
