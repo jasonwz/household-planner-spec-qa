@@ -1,6 +1,6 @@
 # Household Financial Planner: Product Requirements Document
 
-**Version:** 1.10
+**Version:** 1.11
 **Date:** December 29, 2026
 **Status:** Approved for detailed specs
 **Scope:** Release 1. This document is complete on its own; no earlier version is needed.
@@ -20,11 +20,12 @@ Couples who have already saved most of what they need, and who:
 - are both **50 to 64** when they create a plan
 - were born **within 3 years of each other**
 - have **both stopped working, or both will within 5 years**
+- **haven't started Social Security**
 
 They worry most about the years just before and after they stop: health costs before 65, a market drop, and how long the money will last. The plan still runs through their 70s, 80s and 90s.
 
 ### Who it is not for yet
-Singles, couples further apart in age, couples who retire in different years, people who start a plan at 65 or older, people still building savings, and households with complex assets such as employer stock or a business. These are in the backlog.
+Singles, couples further apart in age, couples who retire in different years, people who start a plan at 65 or older or already receive Social Security, people still building savings, and households with complex assets such as employer stock or a business. These are in the backlog.
 
 ### The four questions
 Every Release 1 feature must help answer one of these. If it doesn't, it goes to the backlog.
@@ -82,7 +83,7 @@ Screens use plain words. "Monte Carlo," "guardrail," "horizon," "percentile" and
 | SET-05 | **"Did you include?" reminder** beside the two totals. It lists common costs that people forget: roof and home repairs, property tax and home insurance, cars under $40,000, dental, vision and hearing, travel, gifts, investment adviser fees. It asks for no amounts. | "A $25,000 roof every 20 years is about $1,250 a year." | GAP | 1 |
 | SET-20 | **Large expenses.** Each has a name, amount in today's dollars, label (baseline or lifestyle), first year, how often (once, or every N years) and last year. The minimum is **$40,000 each time**. For anything smaller, the app suggests adding it to the yearly totals. Cars are bought with cash. Any item can be switched off without deleting it. | Car: $45,000, baseline, every 8 years from age 60 to 84. It appears at 60, 68, 76 and 84. | IDEA, CFP | 1 |
 | SET-06 | **Lifestyle by phase.** The first phase starts at retirement. Suggested dates end it the year before the older spouse turns 75, and the second phase the year before they turn 85. The couple can change the years, and both ages are shown beside them. The lifestyle total is the amount for the first phase. Later phases are a percentage of it. Baseline, health costs and large expenses do not follow the phases. | Lifestyle of $40,000 in 2027–2044, $32,000 in 2045–2054 and $28,000 from 2055, in today's dollars. | CFP, IDEA, RES | 1 |
-| SET-07 | **Social Security.** Each person's monthly benefit at full retirement age, which is 67 for everyone this release serves, and a claiming age in whole years from 62 to 70 (default 67). If the claiming age comes before the retirement year, the plan uses the age in the retirement year instead, because benefits can be held back while someone is still working. The app applies the reduction or increase and any spousal benefit. The couple is asked for an estimate that assumes work stops at their retirement date. Someone who already claimed enters the age they started and what they receive now, without any spousal amount. The app works back to the benefit at 67. | $3,000 at 67 becomes $2,100 at 62 or $3,720 at 70. | CFP, GAP | 1 |
+| SET-07 | **Social Security.** Each person's monthly benefit at full retirement age, which is 67 for everyone this release serves, and a claiming age in whole years from 62 to 70 (default 67). If the claiming age comes before the retirement year, the plan uses the age in the retirement year instead, because benefits can be held back while someone is still working. The app applies the reduction or increase and any spousal benefit. The couple is asked for an estimate that assumes work stops at their retirement date. When a household is created, the claiming age can't be earlier than the person's age in the start year, because this release is for couples who haven't started benefits. | $3,000 at 67 becomes $2,100 at 62 or $3,720 at 70. | CFP, GAP | 1 |
 | SET-08 | **Pension or annuity:** start age, amount as it will be paid in its first year, yearly increase, and the share paid to a survivor (default 50%). | $18,000 a year from 65, no increase, 50% to the survivor. | CFP | 1 |
 | SET-09 | **Other income in retirement:** part-time work, rent and one-time amounts, in today's dollars, with a first and last year. Each is marked as taxed as ordinary income or tax-free. Part-time work and rent count only from the retirement year. Rent can be linked to a home, so it ends when that home is sold. Any item can be switched off without deleting it. | Consulting: $30,000 a year for the first 3 years. | CFP | 1 |
 | SET-11 | **Homes.** Main home, plus an optional second home or rental. Each has a monthly mortgage payment that is separate from yearly spending, ends in a set year and does not rise with inflation. A planned sale adds the net cash the couple expects after costs, taxes and paying off the mortgage, in today's dollars. The mortgage payment stops in the sale year. The couple can also enter how much their yearly baseline will change from the sale year on, up or down. The next home is added with the year they will buy it and its own mortgage dates. Its down payment is a large expense. **An unsold home never counts toward readiness.** | Sell at 72, free up $300,000, and spend $24,000 more a year on rent. | CFP, IDEA | 1 |
@@ -354,7 +355,7 @@ At 95, a 20% rate outlasted the couple in about two of three trials. It would be
 | CAL-01 | **Order for each retirement year:** (1) set ages, income and spending, with net cash from a home sale and one-time income arriving before anything is paid; (2) required withdrawals; (3) Roth conversion, if chosen; (4) remaining withdrawals, solved together with tax and health cost; (5) growth on what is left. Withdrawals happen at the start of the year. | CFP | 1 |
 | CAL-02 | **Inflation.** Amount in year *n* = today's amount × (1 + inflation)ⁿ. Yearly spending, large expenses, other income, Social Security and net cash from a home sale use general inflation. Health and long-term care costs use health inflation. Mortgage payments use none. A pension uses its own yearly increase, counted from its first year. | CFP | 1 |
 | CAL-03 | **Lifestyle by phase.** Lifestyle in year *n* = lifestyle total × the phase's percentage × (1 + inflation)ⁿ. | CFP, RES | 1 |
-| CAL-04 | **Social Security claiming age.** Full retirement age is 67, and claiming ages are whole years, so a year is 12 months. *Early:* minus 5/9 of 1% for each of the first 36 months before 67, then 5/12 of 1% for each month beyond that. *Late:* plus 2/3 of 1% for each month after it, up to age 70. Benefits then rise with inflation. For someone already claiming: benefit at 67 = the amount they receive now ÷ the same reduction. | CFP | 1 |
+| CAL-04 | **Social Security claiming age.** Full retirement age is 67, and claiming ages are whole years, so a year is 12 months. *Early:* minus 5/9 of 1% for each of the first 36 months before 67, then 5/12 of 1% for each month beyond that. *Late:* plus 2/3 of 1% for each month after it, up to age 70. Benefits then rise with inflation. | CFP | 1 |
 | CAL-05 | **Spousal benefit** is a top-up added to the person's own benefit. Top-up before any reduction = 50% of the other spouse's benefit at 67 − the person's own benefit at 67, or their own benefit with any late increase if that is higher. It is never below $0. It starts once both have claimed. *Early,* based on the person's age when it starts: minus 25/36 of 1% for each of the first 36 months before 67, then 5/12 of 1%. There is no increase for waiting past 67. | CFP | 1 |
 | CAL-06 | **Extra money.** Any income left after spending and tax, including required withdrawals not needed and net cash from a home sale, goes into the taxable account. | CFP | 1 |
 
@@ -370,7 +371,7 @@ At 95, a 20% rate outlasted the couple in about two of three trials. It would be
 | CAL-12 | **State tax:** one flat percentage of federal taxable income, default 0%. | CFP | 2 |
 | CAL-13 | **Required minimum distributions** = last December 31 pre-tax balance ÷ the Uniform Lifetime Table number, for each owner. They start at 75 for everyone this release serves, because all were born in 1960 or later. | CFP, GAP | 2 |
 | CAL-14 | **Early withdrawal penalty:** 10% of pre-tax withdrawals before the year a person turns 60, which is the cautious reading of 59½ in whole years. Two exceptions, once they have left the job: an employer plan marked as left in or after the year they turned 55, and a government 457(b) plan. The age-55 mark defaults to yes when the retirement year is at least the birth year plus 55. Plans from earlier employers usually don't qualify. Roth contributions come out first, free of tax and penalty. Roth growth and converted money are not counted as reachable before 60. | CFP | 2 |
-| CAL-15 | **Roth conversion.** Amount = top of the chosen bracket (12%, 22% or 24%) − ordinary taxable income, up to the pre-tax balance, for chosen retirement years. Required withdrawals come first and cannot be converted. Show tax now, tax later, subsidy lost and Medicare surcharges. Warn when a limit is crossed. **The app shows the trade-off and does not recommend a choice.** | CFP, RES | 2 |
+| CAL-15 | **Roth conversion.** Amount = top of the chosen bracket (12%, 22% or 24%) − ordinary taxable income, up to the pre-tax balance, for the years the couple chose, counted only from the retirement year. Required withdrawals come first and cannot be converted. Show tax now, tax later, subsidy lost and Medicare surcharges. Warn when a limit is crossed. **The app shows the trade-off and does not recommend a choice.** | CFP, RES | 2 |
 
 ### 7.4 Health costs
 
@@ -576,7 +577,7 @@ Money fields are yearly unless noted. Fields marked (2) or (3) are added in that
 | Record | Fields |
 |---|---|
 | **Household** | id, name, start year, retirement year, state, state tax rate (2), investment mix preset, yearly baseline, yearly lifestyle, legacy amount, home counts toward legacy (yes/no), phases (name, last year, lifestyle percentage, share of extra, raise chosen from freedom income), pattern (three presets or custom), extra horizon years, date balances were last updated, version number |
-| **People** (list of two) | id, nickname, birth year, life table, monthly Social Security benefit at 67, or the amount received now if already claiming, claiming age in whole years, own health cost before 65 and from 65 (optional) |
+| **People** (list of two) | id, nickname, birth year, life table, monthly Social Security benefit at 67, claiming age in whole years, own health cost before 65 and from 65 (optional) |
 | **Accounts** (list) | id, name, owner (either person, or joint for cash and taxable), tax type (cash, taxable, pre-tax, Roth, HSA), plan type for pre-tax and Roth (employer plan, government 457(b) or IRA), left that employer in or after the year they turned 55 (yes/no), balance, stock percentage (optional; not for cash), cost basis %, Roth contributions so far (optional) (2), include in plan (yes/no), set aside for (none, care, legacy, emergencies) (2) |
 | **Large expenses** (list) | id, name, amount, label (baseline or lifestyle), paid from freedom income (yes/no), first year, how often (once, or every N years), last year, on/off |
 | **Income** (list) | id, name, category (part-time, pension, annuity, rent, one-time), owner (either person or joint), amount, first year or age, last year or age, yearly increase (pension and annuity), taxed as ordinary income or tax-free, survivor share, linked home (optional), on/off |
@@ -726,6 +727,7 @@ No product decisions are open. These facts must be confirmed at official sources
 
 | Version | Change |
 |---|---|
+| 1.11 | Release 1 is for couples who haven't started Social Security, so the current benefit field is removed. Roth conversion years are kept as entered and count only from the retirement year |
 | 1.10 | Optional stock percentage for each account, blended into one overall mix (SET-03, CAL-36). HSA money is kept for later instead of paying health costs first (CAL-07) |
 | 1.9 | Answers to the third round of questions. A change of retirement year no longer rewrites the dates the couple entered. Survivor spending, emergency money and the monthly view made precise |
 | 1.8 | A plan that isn't Ready shows only the result and the odds. The list of inputs and the plain-language reasons are removed |

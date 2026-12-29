@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.10, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.11, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -8,7 +8,7 @@ This lists what the app saves for Release 1, and the yearly row it calculates.
 
 - **Default:** `required` means the couple must enter it. `none` means it can stay empty.
 - **Slice:** the first slice that needs the field. Leave a field out until then. `Add-on` is the income floor, built after Release 1.
-- **Basis:** where the entry comes from. **Added** means the PRD doesn't say, and it was approved with this model. **Q-54** and similar point to a calculation question in [open-questions.md](../product/open-questions.md).
+- **Basis:** where the entry comes from. **Added** means the PRD doesn't say, and it was approved with this model.
 
 ## Types and units
 
@@ -39,7 +39,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `name` | text | A nickname | required | 1 | SEC-03, SEC-05 |
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
-| `retirementYear` | year | At most 5 years after `startYear`. Past years allowed | required | 1 | SET-19 |
+| `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`. Past years allowed | required | 1 | SET-19 |
 | `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | none | 1 | Section 8; list Added |
 | `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Added |
 | `investmentMix` | choice | Preset: `conservative`, `balanced`, `moderate`, `aggressive`. Used for every account without its own `stockPercent` | `moderate` | 1 | SET-03, section 8 |
@@ -58,7 +58,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `longTermCare` | record | One LongTermCare record | see LongTermCare | 1 | SET-13 |
 | `rothPlan` | record | One RothPlan record | none | 2 | CAL-15 |
 | `incomeFloor` | record | One IncomeFloor record | none | Add-on | FLR-01 |
-| `estimatedFields` | list | Paths of fields still using a default, such as `people[0].claimingAge` | set by the app | 1 | SET-18; format Added |
+| `estimatedFields` | list | Paths of fields still using a default, with list records identified by their `id`, such as `people[p1].claimingAge` for the person whose id is `p1`. Phases have no `id`, so they use their fixed order: `phases[1]` to `phases[3]` | set by the app | 1 | SET-18; format Added |
 
 Yearly amounts typed as monthly are multiplied by 12 before saving (Added).
 
@@ -82,9 +82,8 @@ The first phase starts in `retirementYear`. Each later phase starts the year aft
 | `nickname` | text | | required | 1 | SET-01, SEC-05 |
 | `birthYear` | year | When the household is created: age 50 to 64 in `startYear`, and at most 3 years from the other person | required | 1 | SET-01 |
 | `lifeTable` | choice | `male`, `female`, `average` | `average` | 1 | SET-01, section 8 |
-| `benefitAt67` | money | Per month. 0 if none. Empty if `currentBenefit` is filled in | required | 1 | SET-07 |
-| `currentBenefit` | money | Per month, received now, without any spousal amount. Only if already claiming | none | 1 | SET-07, CAL-04; separate field Added |
-| `claimingAge` | age | 62 to 70, as entered. If already claiming, the age they started | 67 | 1 | SET-07, section 8 |
+| `benefitAt67` | money | Per month. 0 if none | required | 1 | SET-07 |
+| `claimingAge` | age | 62 to 70, as entered. When the household is created, not earlier than the person's age in `startYear` | 67 | 1 | SET-07, section 8 |
 | `ownHealthCostBefore65` | money | Empty means use the estimate | none | 1 | SET-12 |
 | `ownHealthCostFrom65` | money | Empty means use the estimate | none | 1 | SET-12 |
 
@@ -113,7 +112,7 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 |---|---|---|---|---|---|
 | `id` | id | | created by the app | 1 | Section 10 |
 | `name` | text | | required | 1 | SET-20 |
-| `amount` | money | Each time. 40000 or more | required | 1 | SET-20 |
+| `amount` | money | Each time. At least `largeExpenseMinimum` (Assumptions) | required | 1 | SET-20 |
 | `label` | choice | `baseline`, `lifestyle` | required | 1 | SET-20 |
 | `paidFromFreedomIncome` | boolean | Lifestyle only | false | 1 | ENJ-11; lifestyle only is Added |
 | `firstYear` | year | | required | 1 | SET-20 |
@@ -173,7 +172,7 @@ A couple who rents has no Home record.
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
 | `bracketToFill` | choice | `12`, `22`, `24` (percent) | required | 2 | CAL-15 |
-| `firstYear` | year | `retirementYear` or later when entered | required | 2 | CAL-15, Q-54 |
+| `firstYear` | year | As entered. Conversions count only from `retirementYear` | required | 2 | CAL-15 |
 | `lastYear` | year | `firstYear` or later | required | 2 | CAL-15 |
 
 ## IncomeFloor
@@ -269,9 +268,9 @@ One row per plan year. Calculated each time and not saved (Added). Values keep f
 
 ## Rules across records
 
-- Age, age-gap and retirement limits are checked when a household is created, not when it is updated later (SET-01).
+- Age, age-gap, retirement and earliest claiming age limits are checked when a household is created, not when it is updated later (SET-01).
 - When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34).
-- Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent and Social Security on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07).
+- Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent, Social Security and Roth conversions on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07, CAL-15).
 - Test households 5, 6 and 7 in PRD section 12 skip the entry limits and go straight to the calculation.
 - Deleting a household deletes every record in it (SEC-08).
 - Every `ref` must point to a record in the same household. A record in use can't be deleted until the records pointing to it change (Added).
