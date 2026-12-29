@@ -13,11 +13,11 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 
 | Item | Why | Bring back when |
 |---|---|---|
-| Full 3-bucket and barbell: a different investment mix for each bucket, with refill rules | Release 1 has a spending buffer inside one mix, which gives the smoothing. Separate mixes need more inputs and testing | First in line after Release 1 |
+| Full 3-bucket and barbell: a different investment mix for each bucket, with refill rules | Release 1 has a spending buffer inside one mix, which gives the smoothing. Each account's stock percentage is already saved, but simulating each bucket separately needs separate random numbers for stocks and bonds, refill rules and more testing | First in line after Release 1 |
 | Other withdrawal orders: pre-tax first, or proportional | The default order and Roth conversions cover most of the need | Users ask to compare orders |
 | Yearly check-in: saved history, "what changed since last time," alerts such as "plan on $7,000 less this year," tracking a cut in progress, and when to spend from cash and bonds first | Nobody needs it until a year after first use. Updating balances already gives a fresh answer | Before the first anniversary of a real user |
 | Couples who retire in different years, with one still working | Needs the working spouse's pay, tax and health cover. Release 1 uses one retirement year for both | First candidate after Release 1, with singles |
-| Starting a plan at 65 or older, including people who already receive Social Security or required withdrawals | The hardest decisions come in the years around retirement. A saved plan can still be updated at any age | Older couples ask to use it |
+| Starting a plan at 65 or older, or at any age when already receiving Social Security or required withdrawals | The hardest decisions come in the years around retirement. A saved plan can still be updated at any age | Older couples ask to use it |
 | Couples more than 3 years apart in age | Medicare, Social Security and phases then start in different years, and required withdrawals may need a different table | Couples with a larger gap ask to use it |
 | Working years longer than 5, with salary, savings, employee contributions and employer match | Release 1 is for spending down. For couples who have saved enough, timing matters more than a few years of savings | The product serves people still saving |
 | Detailed budget by category, with starter amounts and an end date for each item | The answer is meant to be right in direction. Two yearly totals and large expenses are enough | Users can't estimate their totals |
