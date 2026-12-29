@@ -1,6 +1,6 @@
 # Household Financial Planner: Backlog
 
-**Date:** December 27, 2026
+**Date:** December 29, 2026
 **Companion to:** `household_financial_planner_prd.md`
 
 > **For agents: do not build anything in this file.** An item is in scope only after it moves into the PRD.
@@ -16,10 +16,17 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 | Full 3-bucket and barbell: a different investment mix for each bucket, with refill rules | Release 1 has a spending buffer inside one mix, which gives the smoothing. Separate mixes need more inputs and testing | First in line after Release 1 |
 | Other withdrawal orders: pre-tax first, or proportional | The default order and Roth conversions cover most of the need | Users ask to compare orders |
 | Yearly check-in: saved history, "what changed since last time," alerts such as "plan on $7,000 less this year," tracking a cut in progress, and when to spend from cash and bonds first | Nobody needs it until a year after first use. Updating balances already gives a fresh answer | Before the first anniversary of a real user |
+| Couples who retire in different years, with one still working | Needs the working spouse's pay, tax and health cover. Release 1 uses one retirement year for both | First candidate after Release 1, with singles |
+| Starting a plan at 65 or older, including people who already receive Social Security or required withdrawals | The hardest decisions come in the years around retirement. A saved plan can still be updated at any age | Older couples ask to use it |
+| Couples more than 3 years apart in age | Medicare, Social Security and phases then start in different years, and required withdrawals may need a different table | Couples with a larger gap ask to use it |
+| Working years longer than 5, with salary, savings, employee contributions and employer match | Release 1 is for spending down. For couples who have saved enough, timing matters more than a few years of savings | The product serves people still saving |
+| Detailed budget by category, with starter amounts and an end date for each item | The answer is meant to be right in direction. Two yearly totals and large expenses are enough | Users can't estimate their totals |
+| Expenses under $40,000 as separate items | They barely move the answer. They belong in the yearly totals | An admin can already lower the minimum in Assumptions |
+| Birth months and part-years | Whole years are accurate enough for the direction of the answer | Exact dates change a decision |
+| Income from the two years before retirement, for the Medicare surcharge | Only affects up to two years, and the surcharge can be appealed after stopping work | Users retiring at 63 or later ask for it |
 | Singles, with single tax rates throughout and higher care assumptions | Release 1 serves couples. The survivor check already builds the single tax rules | First candidate after Release 1 |
-| Education goals and 529 accounts | Less common for couples near retirement. A tuition cost can be a budget item | Users ask to track the account itself |
-| Separate employee contributions and employer match | One savings amount is enough to test "work a few more years" | The product serves people still saving |
-| Non-mortgage debt tracking | A loan payment can be a budget item with an end age | Payoff comparison is added |
+| Education goals and 529 accounts | Less common for couples near retirement. A tuition cost can be a large expense | Users ask to track the account itself |
+| Non-mortgage debt tracking | A loan payment can go in the yearly totals | Payoff comparison is added |
 | 72(t) early withdrawals | Payments are locked in for years, so mistakes are costly | The bridge check often fails for real users |
 | Heir's tax rate input | Only affects the legacy comparison, not safe spending | The heirs' view is built |
 | Withdrawal Efficiency Rate | Freedom income and the healthy path already show underspending | Advisors ask for the measure |
@@ -62,11 +69,11 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 **Homes**
 - True net proceeds from downsizing: selling costs, moving, new HOA, Section 121 exclusion and income effects
 - Home sale as a long-term care backstop
-- More than two properties
+- More than two properties, and rental losses
 - Rental keep or sell, with depreciation recapture
 
 **Health and long-term care**
-- Different care costs for each spouse
+- Care for both spouses, with different costs for each
 - Self-insure vs. policy comparison
 - Coordinated plan: subsidy years first, then Roth conversions from 65
 - Advanced Medicare surcharge rules: municipal bond income and the SSA-44 appeal
