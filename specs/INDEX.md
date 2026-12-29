@@ -1,23 +1,73 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. No spec files are written yet.
+Which spec file covers each PRD ID, by slice. Paths start from `specs/`.
+
+- **Main spec** states the full requirement. **Also in** lists files that cover part of it.
+- Only [data-model.md](data-model.md) is drafted. The other files are planned.
+- Questions that affect these specs are in [open-questions.md](../product/open-questions.md).
 
 ## Slice 1
 
-| PRD ID | Spec file |
-|---|---|
+55 IDs. CMP-03 spans slices 1 to 3; only its slice 1 part belongs here.
 
-## Slice 2
+| PRD ID | Topic | Main spec | Also in |
+|---|---|---|---|
+| SET-01 | Couple | screens/setup.md | data-model.md |
+| SET-02 | Accounts | screens/setup.md | data-model.md |
+| SET-03 | Investment mix | screens/setup.md | data-model.md |
+| SET-04 | Itemized budget | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-05 | Starter budget and "Did you forget?" list | screens/setup.md |  |
+| SET-06 | Lifestyle by phase | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-07 | Social Security entry | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-08 | Pension or annuity | screens/setup.md | data-model.md |
+| SET-09 | Other income | screens/setup.md | data-model.md |
+| SET-10 | Savings until retirement | screens/setup.md | data-model.md |
+| SET-11 | Homes | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-12 | Health costs | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-13 | Long-term care | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-14 | Legacy | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-15 | Entry checks | screens/setup.md |  |
+| SET-16 | Sample household | screens/households.md |  |
+| SET-18 | Quick start | screens/setup.md | data-model.md |
+| RDY-01 | Two readiness tests | rules/slice-1.md | screens/home.md |
+| RDY-02 | How long the money must last | rules/slice-1.md | data-model.md |
+| ENJ-01 | Your plan and what you could plan for | screens/what-can-we-enjoy.md | rules/slice-1.md |
+| ENJ-02 | Patterns and slider | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
+| ENJ-04 | Yearly cash flow table | screens/yearly-table.md | data-model.md |
+| ENJ-05 | Income and portfolio charts | screens/charts.md |  |
+| ENJ-08 | Monthly or yearly, today's or future dollars | screens/every-screen.md |  |
+| ENJ-11 | Turn the extra into real plans | screens/what-can-we-enjoy.md | data-model.md |
+| CMP-01 | Original and adjusted side by side | screens/what-if.md |  |
+| CMP-02 | What can be adjusted | screens/what-if.md |  |
+| CMP-03 | What is compared (slice 1 part only) | screens/what-if.md |  |
+| CMP-05 | Replace, save a copy or discard | screens/what-if.md |  |
+| CAL-01 | Order of steps in each year | rules/slice-1.md |  |
+| CAL-02 | Inflation | rules/slice-1.md |  |
+| CAL-03 | Lifestyle by phase | rules/slice-1.md |  |
+| CAL-04 | Social Security claiming age | rules/slice-1.md |  |
+| CAL-05 | Spousal benefit | rules/slice-1.md |  |
+| CAL-06 | Extra money | rules/slice-1.md |  |
+| CAL-07 | Withdrawal order | rules/slice-1.md |  |
+| CAL-16 | Health costs before 65 | rules/slice-1.md |  |
+| CAL-18 | Health costs from 65 | rules/slice-1.md |  |
+| CAL-20 | Simulation | rules/slice-1.md |  |
+| CAL-21 | Odds | rules/slice-1.md |  |
+| CAL-22 | Horizon | rules/slice-1.md |  |
+| CAL-23 | Freedom income | rules/slice-1.md |  |
+| CAL-33 | Cash accounts | rules/slice-1.md |  |
+| ADM-01 | App-wide assumptions | screens/assumptions.md | data-model.md |
+| ADM-02 | Official figures | screens/assumptions.md |  |
+| ADM-03 | Assumptions and year shown with results | screens/every-screen.md |  |
+| ADM-04 | Admin passcode and restoring samples | screens/assumptions.md | screens/households.md |
+| SEC-01 | Sign-in | screens/every-screen.md |  |
+| SEC-02 | Numbers and names never asked for | screens/every-screen.md | data-model.md |
+| SEC-03 | Multiple households | screens/households.md |  |
+| SEC-04 | Educational notice | screens/every-screen.md |  |
+| SEC-05 | Fictional households only | screens/every-screen.md | data-model.md |
+| SEC-06 | Passcodes | screens/every-screen.md |  |
+| SEC-07 | Precision | rules/slice-1.md | data-model.md, screens/every-screen.md |
+| SEC-08 | Deleting a household | screens/households.md | data-model.md |
 
-| PRD ID | Spec file |
-|---|---|
+## Slice 2, slice 3 and the income floor add-on
 
-## Slice 3
-
-| PRD ID | Spec file |
-|---|---|
-
-## Add-on: income floor
-
-| PRD ID | Spec file |
-|---|---|
+Not mapped yet.
