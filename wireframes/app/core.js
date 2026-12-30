@@ -63,6 +63,9 @@ function makePlan(sample) {
   return {
     sample,
     key: names.join('-').toLowerCase(),
+    source: names.join('-').toLowerCase(), // whose sample figures these are
+    sampleId: names.join('-').toLowerCase(), // set while it is one of the samples
+    updated: 'Dec 29, 2026',
     name: sample.name,
     startYear: retirementYear,
     retirementYear,
@@ -90,11 +93,19 @@ function makePlan(sample) {
   };
 }
 
-App.households = Object.fromEntries(window.SAMPLE_DATA.households.map(makePlan).map((plan) => [plan.key, plan]));
+// The three samples (SET-16). Morgan and Casey have no figures in this mockup, only what the list shows.
+App.SAMPLES = ['alex-sam', 'jordan-lee', 'morgan-casey'];
+App.makeSample = (id) => {
+  if (id === 'morgan-casey') {
+    return { key: id, sampleId: id, stub: true, name: 'Morgan and Casey', retirementYear: 2030, updated: 'Dec 29, 2026', result: 'Not yet', worksInOf100: 71 };
+  }
+  return makePlan(window.SAMPLE_DATA.households.find((h) => h.name.split(' and ').join('-').toLowerCase() === id));
+};
+App.households = Object.fromEntries(App.SAMPLES.map(App.makeSample).map((plan) => [plan.key, plan]));
 
 const asked = new URLSearchParams(location.search).get('household');
 App.state = {
-  household: App.households[asked] ? asked : Object.keys(App.households)[0],
+  household: App.households[asked] && !App.households[asked].stub ? asked : App.SAMPLES[0],
   period: 'monthly', // ENJ-08: monthly on the lifestyle screens
   dollars: 'today',
   market: 'average',

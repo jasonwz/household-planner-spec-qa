@@ -841,9 +841,18 @@
   const STEPS = ['about', 'phases', 'savings', 'spending', 'homes', 'income'];
   App.QUICK_STEPS = STEPS.map((key) => [key, SECTIONS.find((s) => s.key === key).name]);
 
+  /** The first sample's figures with the app's own names, so that a new household has a result to show. */
+  function newHousehold() {
+    const plan = App.makeSample(App.SAMPLES[0]);
+    const rename = (text) => plan.people.reduce((out, person, i) => out.replace(person.name, `Partner ${i + 1}`), text);
+    for (const account of plan.savings) account.name = rename(account.name);
+    plan.people.forEach((person, i) => { person.name = `Partner ${i + 1}`; });
+    return Object.assign(plan, { key: App.newKey(), name: 'Our plan', sampleId: null, updated: 'today' });
+  }
+
   /** A working copy. Savings are asked as one total for each tax type, each with its own mix. */
-  App.startDraft = () => {
-    const source = App.plan();
+  App.startDraft = ({ fresh = false } = {}) => {
+    const source = fresh ? newHousehold() : App.plan();
     const copy = (value) => structuredClone(value);
     let n = 0;
     const savings = Object.keys(App.TAX_TYPES).map((type) => ({
@@ -856,6 +865,8 @@
     }));
     App.draft = {
       from: source.key,
+      isNew: fresh,
+      source,
       plan: {
         ...source,
         dirty: false,
@@ -944,7 +955,9 @@
     const next = STEPS[step + 1];
     return `
       <section class="panel section quick" data-testid="quick-step-${key}">
-        <p class="help" data-testid="quick-progress">Step ${step + 1} of ${STEPS.length} · ${App.names(plan).map(esc).join(' and ')}, a sample household</p>
+        <p class="help" data-testid="quick-progress">Step ${step + 1} of ${STEPS.length} · ${App.draft.isNew
+          ? 'A new household, filled in with sample amounts'
+          : `${App.names(plan).map(esc).join(' and ')}, a sample household`}</p>
         <h1 data-testid="screen-title">${App.QUICK_STEPS[step][1]}</h1>
         ${quickContent[key](plan)}
         <p class="warn" id="quick-error" data-testid="quick-error" role="alert"></p>
@@ -1028,7 +1041,9 @@
   };
 
   function finishQuickStart() {
-    const plan = App.plan();
+    const { isNew, source } = App.draft;
+    // A new household is only saved now, so that leaving early adds nothing.
+    const plan = isNew ? source : App.plan();
     const draft = App.draft.plan;
     if (draft.dirty) {
       // Amounts cleared and then skipped keep the sample's.
@@ -1045,6 +1060,10 @@
       plan.dirty = true;
     }
     plan.fromQuickStart = true;
+    if (isNew) {
+      App.households[plan.key] = plan;
+      App.state.household = plan.key;
+    }
     location.hash = '#overview';
   }
 })();

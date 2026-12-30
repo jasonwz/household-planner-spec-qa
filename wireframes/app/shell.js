@@ -6,10 +6,18 @@
   // NAV-01: this order.
   const MENU = [['overview', 'Overview'], ['plan', 'Our plan'], ['enjoy', 'What can we enjoy?'], ['whatif', 'What if?'], ['years', 'Year by year']];
 
+  // Screens that don't need a household to be chosen.
+  const OPEN = ['sign-in', 'households', 'assumptions'];
+
   App.route = () => {
     const [screen = '', sub = ''] = location.hash.replace(/^#\/?/, '').split('/');
-    const known = screen === 'quick-start' || MENU.some(([key]) => key === screen);
-    return { screen: known ? screen : 'overview', sub };
+    // Sign-in comes first, whatever was asked for (SEC-01).
+    if (!App.signedIn()) return { screen: 'sign-in', sub: screen === 'sign-in' ? sub : '' };
+    const known = OPEN.includes(screen) || screen === 'quick-start' || MENU.some(([key]) => key === screen);
+    let name = known ? screen : screen ? 'overview' : 'households';
+    // With no household to show, everything else leads back to the list.
+    if (!OPEN.includes(name) && !App.plan() && !(name === 'quick-start' && App.draft?.isNew)) name = 'households';
+    return { screen: name, sub: name === screen ? sub : '' };
   };
 
   // --- Header ------------------------------------------------------------------
@@ -26,19 +34,30 @@
         <div class="wrap">
           <span><strong data-testid="result-status"><span aria-hidden="true">${ready ? '●' : '◐'}</span> ${result}:</strong> <span data-testid="result-works">works in ${worksInOf100} of 100.</span></span>
           <span data-testid="result-poor">Poor market: ${App.poorText(plan)}.</span>
-          ${plan.dirty ? '<span class="dirty" data-testid="result-note">This mockup doesn’t recalculate.</span>' : ''}
+          ${plan.dirty || App.state.assumptionsChanged ? '<span class="dirty" data-testid="result-note">This mockup doesn’t recalculate.</span>' : ''}
         </div>
       </div>`;
   }
 
+  const gear = (screen) =>
+    `<a class="icon" href="#assumptions" data-testid="settings-button" aria-label="Settings: assumptions" title="Assumptions"${screen === 'assumptions' ? ' aria-current="page"' : ''}>${GEAR}</a>`;
+
   function header() {
     const { screen, sub } = App.route();
+    if (screen === 'sign-in') return '';
+    // The list is where a household is chosen, so no one household's menu or result shows there (Q-75).
+    if (screen === 'households' || !App.plan() && screen !== 'quick-start') {
+      return `
+        <div class="topline wrap"><span class="brand">Household planner</span>
+          ${screen === 'households' ? '' : '<a href="#households" data-testid="to-households">All households</a>'}
+          ${gear(screen)}</div>`;
+    }
     if (screen === 'quick-start') {
       // Quick start shows its steps instead of the menu (NAV-01).
       const at = Math.max(0, App.QUICK_STEPS.findIndex(([key]) => key === sub));
       return `
         <div class="topline wrap"><span class="brand">Household planner</span><span class="title">Quick start</span>
-          <a href="#overview" data-testid="quick-exit">Exit</a></div>
+          <a href="#${App.draft?.isNew ? 'households' : 'overview'}" data-testid="quick-exit">Exit</a></div>
         <nav class="steps wrap" aria-label="Quick start steps" data-testid="quick-steps">
           ${App.QUICK_STEPS.map(([key, name], i) => `<a href="#quick-start/${key}" data-testid="step-${key}" class="${i < at ? 'done' : ''}"${i === at ? ' aria-current="step"' : ''}>${name}</a>`).join('')}
         </nav>`;
@@ -47,10 +66,10 @@
       <div class="topline wrap">
         <span class="brand">Household planner</span>
         <select data-change="household" data-testid="household-switcher" aria-label="Household">
-          ${Object.values(App.households).map((h) => `<option value="${h.key}"${h.key === App.state.household ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}
+          ${App.openable().map((h) => `<option value="${h.key}"${h.key === App.state.household ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}
+          <option value="all-households">All households</option>
         </select>
-        <button type="button" class="icon" data-action="settings" data-testid="settings-button" aria-label="Settings" aria-expanded="${!!App.ui.settings}">${GEAR}</button>
-        ${App.ui.settings ? '<div class="popover" data-testid="settings-popover">Assumptions comes later.</div>' : ''}
+        ${gear(screen)}
       </div>
       <nav class="menu wrap" aria-label="Main menu" data-testid="main-menu">
         ${MENU.map(([key, name]) => `<a href="#${key}" data-testid="menu-${key}"${key === screen ? ' aria-current="page"' : ''}>${name}</a>`).join('')}
@@ -83,10 +102,11 @@
 
   App.render = () => {
     const { screen } = App.route();
-    if (screen === 'quick-start' && (!App.draft || App.draft.from !== App.state.household)) App.startDraft();
+    if (screen === 'quick-start' && (!App.draft || (!App.draft.isNew && App.draft.from !== App.state.household))) App.startDraft();
     // Keep the keyboard where it was.
     const focused = document.activeElement?.dataset?.testid;
     headerNode.innerHTML = header();
+    headerNode.hidden = screen === 'sign-in';
     document.getElementById('view').innerHTML = App.screens[screen]();
     App.redraw();
     if (focused) document.querySelector(`[data-testid="${focused}"]`)?.focus({ preventScroll: true });
@@ -125,7 +145,11 @@
       const id = `field-${f.key}`;
       const attrs = `id="${id}" name="${f.key}" data-testid="${id}"`;
       let control;
-      if (f.type === 'select') {
+      if (f.type === 'password' || f.type === 'decimal') {
+        control = f.type === 'password'
+          ? `<input type="password" autocomplete="off" ${attrs}>`
+          : `<input type="text" inputmode="decimal" class="year" ${attrs} value="${esc(f.value ?? '')}">`;
+      } else if (f.type === 'select') {
         control = `<select ${attrs}>${f.options.map(([value, text]) => `<option value="${value}"${String(value) === String(f.value) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
       } else if (f.type === 'checkbox') {
         control = `<input type="checkbox" ${attrs}${f.value ? ' checked' : ''}>`;
@@ -144,8 +168,8 @@
         ${spec.fields.map(field).join('')}
         <p class="warn" data-testid="edit-error" role="alert"></p>
         <div class="actions">
-          <button type="submit" class="primary" data-testid="edit-save">Save</button>
-          <button type="button" data-drawer="cancel" data-testid="edit-cancel">Cancel</button>
+          <button type="submit" class="${spec.danger ? 'danger' : 'primary'}" data-testid="edit-save">${spec.saveText ?? 'Save'}</button>
+          <button type="button" data-drawer="cancel" data-testid="edit-cancel"${spec.danger ? ' autofocus' : ''}>Cancel</button>
           ${spec.remove ? '<button type="button" class="remove" data-drawer="remove" data-testid="edit-remove">Remove</button>' : ''}
         </div>
       </form>`;
@@ -159,7 +183,7 @@
       const control = form.elements[f.key];
       if (f.type === 'checkbox') return [f.key, control.checked];
       const text = control.value.trim();
-      if (f.type === 'text' || f.type === 'select') return [f.key, text];
+      if (f.type === 'text' || f.type === 'select' || f.type === 'password') return [f.key, text];
       if (text === '') return [f.key, null];
       return [f.key, Number(text.replace(/[$,\s]/g, ''))];
     }));
@@ -207,12 +231,11 @@
     App.ui = {};
     App.render();
   };
-  App.changes.household = (select) => switchHousehold(select.value);
-  App.actions['household-switch'] = (el) => switchHousehold(el.dataset.value);
-  App.actions.settings = () => {
-    App.ui.settings = !App.ui.settings;
-    App.refreshChrome();
+  App.changes.household = (select) => {
+    if (select.value !== 'all-households') return switchHousehold(select.value);
+    location.hash = '#households';
   };
+  App.actions['household-switch'] = (el) => switchHousehold(el.dataset.value);
   App.actions.period = (el) => {
     App.state.period = el.dataset.value;
     App.render();
@@ -225,10 +248,6 @@
   document.addEventListener('click', (event) => {
     const el = event.target.closest('[data-action]');
     if (el && !el.disabled) App.actions[el.dataset.action](el);
-    if (App.ui.settings && !event.target.closest('.topline')) {
-      App.ui.settings = false;
-      App.refreshChrome();
-    }
   });
   document.addEventListener('change', (event) => {
     const el = event.target.closest('[data-change]');

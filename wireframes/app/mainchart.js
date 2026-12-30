@@ -75,6 +75,35 @@
     };
   }
 
+  // What causes a jump in spending (ENJ-05): long-term care and each large expense.
+  const SYMBOLS = {
+    car: '<path d="M0.5 9V6l2.3-.7L5 1.5h5.2l2.6 3.6 1.7.7V9Z"/><circle cx="4" cy="9" r="1.8" stroke="#fff" stroke-width="0.8"/><circle cx="11" cy="9" r="1.8" stroke="#fff" stroke-width="0.8"/>',
+    other: '<path d="M7.5 0 13 5.5 7.5 11 2 5.5Z"/>',
+  };
+  const symbolFor = (name) => SYMBOLS[name.toLowerCase()] ?? SYMBOLS.other;
+
+  function causes(plan) {
+    const rows = plan.sample.markets.average.rows;
+    const { careDefault, largeExpenses } = plan.sample.ourPlan;
+    let care = null;
+    const found = /(\d+) years from (\d+), for (.+)$/.exec(careDefault ?? '');
+    const who = found ? plan.sample.name.split(' and ').indexOf(found[3]) : -1;
+    if (who >= 0) {
+      const first = rows[0].year - rows[0].ages[who] + Number(found[2]);
+      const last = Math.min(first + Number(found[1]) - 1, rows.at(-1).year);
+      if (first >= rows[0].year && first <= last) {
+        care = { first, last, name: plan.people[who].name, years: last > first ? `${first}–${last}` : String(first) };
+      }
+    }
+    const expenses = largeExpenses
+      .map((e) => ({ ...e, years: e.years.filter((year) => year >= rows[0].year && year <= rows.at(-1).year) }))
+      .filter((e) => e.years.length);
+    return { care, expenses };
+  }
+
+  // Jumps show in the bars and in both spending lines, so their names go when all of those are hidden.
+  const showsSpending = (data) => data.sources.some((s) => data.shows(s.key)) || data.shows('planned') || (data.could && data.shows('could'));
+
   /** Retirement, the end of the mortgage, and the Medicare and Social Security starts, one entry a year. */
   function events(plan) {
     const rows = plan.sample.markets.average.rows;
@@ -98,12 +127,15 @@
     const item = (key, name, color, kind) => `
       <button type="button" data-action="series" data-value="${key}" data-testid="legend-${key}" aria-pressed="${data.shows(key)}"><i class="${kind}" style="--c:${color}"></i>${name}</button>`;
     const dollars = App.state.dollars === 'today' ? 'Today’s dollars' : 'Future dollars';
+    const hidden = [...data.sources.map((s) => s.key), 'planned', ...(data.could ? ['could'] : []), 'savings'].filter((key) => !data.shows(key)).length;
+    const { expenses } = causes(plan);
     return `
       <section class="panel main-chart" data-testid="main-chart-panel">
         <h2>Money in, spending and savings</h2>
         ${App.marketSwitch()}
         ${summary}
-        <div class="legend toggles" role="group" aria-label="Show or hide" data-testid="main-legend">
+        <button type="button" class="legend-button" data-action="legend-open" data-testid="legend-button" aria-expanded="${!!App.ui.legendOpen}" aria-controls="main-legend">Show or hide items${hidden ? ` (${hidden} hidden)` : ''}</button>
+        <div id="main-legend" class="legend toggles${App.ui.legendOpen ? ' open' : ''}" role="group" aria-label="Show or hide" data-testid="main-legend">
           ${data.sources.map((s) => item(s.key, s.name, s.color, s.hatch ? 'hatch' : 'block')).join('')}
           ${item('planned', 'Planned spending', INK, '')}
           ${data.could ? item('could', 'Could spend', INK, 'dashed') : ''}
@@ -113,6 +145,10 @@
           <div class="chart" data-chart="main" data-testid="main-chart"></div>
           <div class="numbers" data-testid="main-numbers" aria-live="polite"></div>
         </div>
+        ${showsSpending(data) && expenses.length ? `
+          <ul class="causes" data-testid="main-expense-key">${expenses.map((e) => `
+            <li><svg viewBox="0 0 15 11" aria-hidden="true">${symbolFor(e.name)}</svg> ${esc(e.name)}, ${money(e.amount)}${App.state.dollars === 'future' ? ' in today’s prices' : ''} each time: ${App.list(e.years.map(String))}</li>`).join('')}
+          </ul>` : ''}
         <p class="help" data-testid="main-phase-key" hidden></p>
         <ul class="events" data-testid="main-events">
           ${events(plan).map((e) => `<li data-testid="event-${e.year}"><b aria-hidden="true">${e.letter}</b> ${e.year}: ${esc(e.text)}</li>`).join('')}
@@ -121,6 +157,11 @@
           data.could && App.state.dollars === 'future' ? ' Each extra label is the amount in the phase’s first year.' : ''}${
           plan.dirty ? ' These are the sample figures, before your changes.' : ''}</p>
       </section>`;
+  };
+
+  App.actions['legend-open'] = () => {
+    App.ui.legendOpen = !App.ui.legendOpen;
+    App.render();
   };
 
   App.actions.series = (el) => {
@@ -154,6 +195,11 @@
     }
     return from <= to;
   }
+
+  // Where space is short, the labels are tried in other orders: the care label after those for the
+  // extra or in three short lines, and the phases from the shortest, from the left or from the right.
+  const GAP_ORDERS = [(a, b) => (a.last - a.first) - (b.last - b.first), (a, b) => a.first - b.first, (a, b) => b.first - a.first];
+  const ATTEMPTS = GAP_ORDERS.flatMap((_, order) => [[true, false, order], [false, false, order], [true, true, order]]);
 
   App.charts.main = (box) => {
     const plan = App.plan();
@@ -209,13 +255,16 @@
     const below = 10 + lanes.length * 17 + 30;
 
     const measure = make('text', { class: 'gap-label', x: 0, y: 0 }, svg);
-    const textWidth = (text) => {
+    const textWidth = (text, style = 'gap-label') => {
+      measure.setAttribute('class', style);
       measure.textContent = text;
       return measure.getComputedTextLength();
     };
 
-    // Labels for the extra go on the shaded gap where they fit, and otherwise just above it. If the
-    // plot has no free space for one, room is added above it until every label is clear.
+    // Jumps in spending are named first: a symbol over each large expense, then long-term care. Then
+    // the labels for the extra, which go on the shaded gap where they fit and otherwise just above
+    // it. If the plot has no free space for one, room is added above it until every label is clear.
+    const jumps = showsSpending(data) ? causes(plan) : { care: null, expenses: [] };
     let room = 0;
     let top = 0;
     let labels = [];
@@ -226,28 +275,107 @@
     let taken = -Infinity;
     let line = 0;
     for (const mark of marks) {
-      measure.setAttribute('class', mark.short ? 'bad' : 'strong');
-      const long = textWidth(mark.text);
+      const long = textWidth(mark.text, mark.short ? 'bad' : 'strong');
       mark.flip = mark.x + 4 + long > width - right;
       const from = mark.flip ? mark.x - 4 - long : mark.x - 2;
       line = from < taken + 6 ? line + 1 : 0;
       taken = from + long;
       mark.y = markY + line * 14;
     }
-    measure.setAttribute('class', 'gap-label');
     const header = Math.max(...marks.map((mark) => mark.y)) + 8;
 
-    const place = () => {
+    const place = ([careFirst, careNarrow, gapOrder]) => {
       const points = savings ? savings.map((v, i) => [mid(i), y(v, save$)]) : [];
       const highest = rows.map((_, i) => Math.min(y(tops[i], year$), planned ? y(planned[i], year$) : Infinity, could ? y(could[i], year$) : Infinity));
       // The years a label covers, with room for the upright edge of a step beside it.
       const under = (area) => rows.map((_, i) => i).filter((i) => x(i) < area.x2 + 3 && x(i + 1) > area.x1 - 3);
       const placed = [];
+      // The line for the year the money runs short runs down the whole plot.
+      const uprights = marks.filter((mark) => mark.short).map((mark) => ({ x1: mark.x - 1, x2: mark.x + 1, y1: mark.y, y2: top + plot }));
       const free = (area) => area.x1 >= mid(0) + 3 && area.x2 <= width - right &&
+        !uprights.some((other) => overlaps(area, other, 2)) &&
         !placed.some((other) => overlaps(area, other.area) || (other.leader && crosses(...other.leader, area, 2))) &&
         !points.some((point, i) => i && crosses(points[i - 1], point, area));
 
-      const order = data.gaps.map((gap, i) => ({ ...gap, i })).sort((a, b) => (a.last - a.first) - (b.last - b.first));
+      const clear = (leader) => !leader || !placed.some((other) => crosses(...leader, other.area, 2));
+      const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+      for (const expense of jumps.expenses) {
+        for (const year of expense.years) {
+          const i = at(year);
+          let best = null;
+          for (const shift of [0, -3, 3, -6, 6, -10, 10]) {
+            const cx = mid(i) + shift;
+            const sides = { x1: cx - 7.5, x2: cx + 7.5 };
+            const base = Math.min(...under(sides).map((j) => highest[j])) - 3;
+            for (let y2 = base; y2 - 11 >= header; y2 -= 2) {
+              const area = { ...sides, y1: y2 - 11, y2 };
+              const cost = highest[i] - y2 + Math.abs(shift) * 2;
+              if (best && cost >= best.cost) break;
+              const leader = highest[i] - y2 > 10 ? [[cx, y2 + 1], [mid(i), highest[i] - 1]] : null;
+              if (free(area) && clear(leader)) best = { cost, area, leader };
+            }
+          }
+          if (!best) return null;
+          placed.push({ ...best, type: 'expense', name: expense.name, year });
+        }
+      }
+
+      const placeCare = () => {
+        if (!jumps.care) return true;
+        const { care } = jumps;
+        const first = at(care.first);
+        const last = at(care.last);
+        const from = x(first);
+        const to = x(last + 1);
+        const centre = (from + to) / 2;
+        const peak = Math.min(...highest.slice(first, last + 1));
+        const text = `Care for ${care.name},`;
+        const variants = [[`${text} ${care.years}`], [text, care.years], ['Care for', `${care.name},`, care.years]];
+        let best = null;
+        for (const lines of careNarrow ? variants.slice(-1) : variants) {
+          const w = Math.max(...lines.map((line) => textWidth(line, 'care-label'))) + 2;
+          const h = lines.length * 13;
+          for (let shift = 0; shift <= width; shift += 3) {
+            // Beyond this, a label is too far from the care years to beat the best one.
+            if (best && shift - (w + to - from) / 2 + lines.length * 6 >= best.cost) break;
+            for (const cx of shift ? [centre - shift, centre + shift] : [centre]) {
+              const sides = { x1: cx - w / 2, x2: cx + w / 2 };
+              if (sides.x1 < mid(0) + 3 || sides.x2 > width - right) continue;
+              const base = Math.min(...under(sides).map((j) => highest[j])) - 4;
+              for (let y2 = base; y2 - h >= header; y2 -= 3) {
+                const area = { ...sides, y1: y2 - h, y2 };
+                // A thin line leads to the care years when the label isn't right beside them.
+                const end = [clamp(cx, from + 1, to - 1), peak - 1];
+                const start = [clamp(end[0], area.x1, area.x2), clamp(end[1], area.y1 - 1, area.y2 + 1)];
+                const distance = Math.hypot(end[0] - start[0], end[1] - start[1]);
+                const cost = distance + lines.length * 6 + Math.abs(cx - centre) * 0.1;
+                if (best && cost >= best.cost) {
+                  if (y2 < peak) break; // higher up only gets further away
+                  continue;
+                }
+                if (!free(area)) continue;
+                if (distance <= 9) {
+                  best = { cost, lines, area, cx, leader: null };
+                  continue;
+                }
+                // Straight to the care years, or slanted to get past another label.
+                const starts = [start, [area.x1 + 4, area.y2 + 1], [area.x2 - 4, area.y2 + 1]];
+                // The last resort is to point at the side of the columns, a little below their top.
+                const ways = [peak - 1, peak + 9].flatMap((py) => [end[0], from + 1, to - 1]
+                  .flatMap((px) => starts.map((a) => [a, [px, py]])));
+                const way = ways.find(clear);
+                if (way) best = { cost, lines, area, cx, leader: way };
+              }
+            }
+          }
+        }
+        if (best) placed.push({ ...best, type: 'care' });
+        return !!best;
+      };
+      if (careFirst && !placeCare()) return null;
+
+      const order = (could && planned ? data.gaps : []).map((gap, i) => ({ ...gap, i })).sort(GAP_ORDERS[gapOrder]);
       for (const gap of order) {
         const amount = `+${money(gap.amount)}`;
         const per = App.per();
@@ -256,16 +384,22 @@
         const to = x(gap.last + 1);
         const centre = (from + to) / 2;
         const couldAt = (px) => y(could[Math.max(0, Math.min(n - 1, Math.floor((px - left) / slot)))], year$);
-        // A thin line leads to the gap when the label can't sit beside it.
+        // A thin line leads to the gap when the label can't sit beside it. It goes straight down where
+        // it can, and slants to another part of the gap to get past another label or symbol.
         const leaderFor = (area, cx) => {
-          const end = Math.max(from + 2, Math.min(to - 2, cx));
-          const gapY = couldAt(end);
-          return gapY - area.y2 > 9 || cx > to + 2 ? [[cx, area.y2 + 1], [end, gapY - 1]] : null;
+          const straight = clamp(cx, from + 2, to - 2);
+          if (couldAt(straight) - area.y2 <= 9 && cx <= to + 2) return { line: null };
+          for (const end of [straight, clamp(area.x1 + 4, from + 2, to - 2), from + 2, centre, to - 2]) {
+            for (const start of [cx, area.x1 + 4, area.x2 - 4]) {
+              const line = [[start, area.y2 + 1], [end, couldAt(end) - 1]];
+              if (clear(line)) return { line };
+            }
+          }
+          return null;
         };
-        const clear = (leader) => !leader || !placed.some((other) => crosses(...leader, other.area, 2));
         let best = null;
         for (const lines of variants) {
-          const w = Math.max(...lines.map(textWidth)) + 2;
+          const w = Math.max(...lines.map((line) => textWidth(line))) + 2;
           const h = lines.length * 13;
           const spill = Math.max(0, w - (to - from)) * 0.6; // wider than its own phase
           // Centered over its own phase, so there is no doubt whose it is. At the plot’s edge it may
@@ -296,9 +430,10 @@
                 const above = { ...area, y1: y2 - h, y2 };
                 const cost = 20 + Math.max(0, gapY - y2) + shift * 0.6 + lines.length * 4 + spill;
                 if (best && cost >= best.cost) break;
+                if (!free(above)) continue;
                 const leader = leaderFor(above, cx);
-                if (free(above) && clear(leader)) {
-                  best = { cost, lines, area: above, cx, leader };
+                if (leader) {
+                  best = { cost, lines, area: above, cx, leader: leader.line };
                   break;
                 }
               }
@@ -306,20 +441,22 @@
           }
         }
         if (!best) return null;
-        placed.push({ leader: null, ...best, index: gap.i });
+        placed.push({ leader: null, ...best, type: 'gap', index: gap.i });
       }
+      if (!careFirst && !placeCare()) return null;
       return placed;
     };
 
-    if (could && planned) {
-      for (; room <= 240; room += 24) {
-        top = header + room;
-        labels = place();
+    for (; room <= 240; room += 24) {
+      top = header + room;
+      for (const attempt of ATTEMPTS) {
+        labels = place(attempt);
         if (labels) break;
       }
-      labels ??= [];
-      if (!labels.length) console.error('No room for the extra labels');
+      if (labels) break;
     }
+    if (!labels) console.error('No room for the chart labels');
+    labels ??= [];
     top = header + room;
     measure.remove();
 
@@ -401,7 +538,13 @@
         const [[x1, y1], [x2, y2]] = label.leader;
         make('line', { x1, y1, x2, y2, stroke: INK, 'stroke-width': 1 }, svg);
       }
-      const text = make('text', { class: 'gap-label halo', 'text-anchor': 'middle', 'data-testid': `gap-label-${label.index + 1}` }, svg);
+      if (label.type === 'expense') {
+        const symbol = make('g', { transform: `translate(${label.area.x1} ${label.area.y1})`, class: 'expense-symbol', 'data-testid': `expense-${label.year}` }, svg);
+        symbol.innerHTML = `<title>${esc(label.name)}, ${label.year}</title>${symbolFor(label.name)}`;
+        continue;
+      }
+      const care = label.type === 'care';
+      const text = make('text', { class: `${care ? 'care-label' : 'gap-label'} halo`, 'text-anchor': 'middle', 'data-testid': care ? 'care-label' : `gap-label-${label.index + 1}` }, svg);
       label.lines.forEach((line, i) => make('tspan', { x: label.cx, y: label.area.y1 + 10.5 + i * 13 }, text, i < label.lines.length - 1 ? `${line} ` : line));
     }
 
@@ -433,12 +576,18 @@
       const value = (label, amount, color, testid) =>
         `<div data-testid="number-${testid}"><dt><i style="background:${color}"></i>${label}</dt><dd>${money(amount)}</dd></div>`;
       const event = happenings.find((e) => e.year === row.year);
+      const { care, expenses } = causes(plan);
+      const caused = [
+        ...(care && row.year >= care.first && row.year <= care.last ? [`long-term care for ${care.name}`] : []),
+        ...expenses.filter((e) => e.years.includes(row.year)).map((e) => `a ${e.name.toLowerCase()}`),
+      ];
       column.setAttribute('x', x(chosen));
       column.setAttribute('visibility', 'visible');
       panel.innerHTML = `
         <strong data-testid="number-year">${row.year}, ages ${row.ages[0]} and ${row.ages[1]} · ${esc(phase.name)}</strong>
         ${event ? `<span>${esc(event.text)}</span>` : ''}
         ${row.year === data.short ? '<span>Money runs short</span>' : ''}
+        ${caused.length ? `<span data-testid="number-cause">Spending includes ${esc(App.list(caused))}</span>` : ''}
         <dl>
           ${data.sources.filter((s) => shows(s.key) && s.values[chosen] > 0).map((s) => value(s.from ?? s.name, s.values[chosen], s.color, s.key)).join('')}
           ${planned ? value('Planned spending', planned[chosen], '#fff', 'planned') : ''}

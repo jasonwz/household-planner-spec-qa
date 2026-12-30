@@ -195,11 +195,14 @@
 
   App.screens.whatif = () => {
     const plan = App.plan();
-    if (plan.key !== HAS_WHAT_IF) {
+    if (plan.source !== HAS_WHAT_IF) {
+      const other = App.openable().find((h) => h.source === HAS_WHAT_IF);
       return `${App.screenHead('What if?')}
         <section class="panel" data-testid="whatif-unavailable">
           <p>What if? has sample figures for Alex and Sam only.</p>
-          <button type="button" class="primary" data-action="household-switch" data-value="${HAS_WHAT_IF}" data-testid="whatif-switch">Switch to Alex and Sam</button>
+          ${other
+            ? `<button type="button" class="primary" data-action="household-switch" data-value="${other.key}" data-testid="whatif-switch">Switch to ${esc(other.name)}</button>`
+            : '<p><a href="#households" data-testid="whatif-households">Load the samples</a> to see it.</p>'}
         </section>`;
     }
     const list = inputs(plan);
@@ -294,7 +297,7 @@
     App.toast('Discarded. Your plan is unchanged.');
   };
   App.actions['whatif-copy'] = () => {
-    App.toast('Saved as “Alex and Sam, copy.” This mockup doesn’t store it.');
+    App.toast(`Saved as “${App.plan().name}, copy.” This mockup doesn’t store it.`);
   };
   App.actions['whatif-keep'] = () => {
     const plan = App.plan();
