@@ -39,7 +39,7 @@
     if (year > plan.startYear + 99) return `<p class="warn">Choose ${plan.startYear + 99} or earlier.</p>`;
     const ages = App.agesIn(plan, year);
     const line = `<p>In ${year} you would be ${ages[0]} and ${ages[1]}.</p>`;
-    if (plan.key === EXAMPLE.key && year === EXAMPLE.year) {
+    if (plan.source === EXAMPLE.key && year === EXAMPLE.year) {
       return `${line}<p><strong data-testid="last-year-example">Works in ${EXAMPLE.works} of 100 simulated futures. About ${EXAMPLE.longer} couples your age would need their money to last longer.</strong></p>`;
     }
     if (year === plan.sample.planLastYear) {
@@ -64,7 +64,7 @@
       </div>`;
   }
 
-  App.lastYearDefault = (plan) => (plan.key === EXAMPLE.key ? EXAMPLE.year : plan.lastYear);
+  App.lastYearDefault = (plan) => (plan.source === EXAMPLE.key ? EXAMPLE.year : plan.lastYear);
   App.actions['last-year-open'] = () => {
     App.ui.lastYear = App.ui.lastYear ? null : { year: App.lastYearDefault(App.plan()) };
     App.render();
