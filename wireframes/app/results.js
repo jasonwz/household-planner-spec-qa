@@ -21,7 +21,7 @@
     const ages = App.agesIn(plan, plan.lastYear);
     const chosen = plan.lastYear !== plan.sample.planLastYear;
     return `
-      <dl class="facts">
+      <dl class="facts" data-testid="facts">
         ${market('average', 'Average market')}
         ${market('poor', 'Poor market')}
         <div><dt>Life expectancy</dt><dd data-testid="fact-life-expectancy">About ${life[0]} for ${a} and ${life[1]} for ${b}</dd></div>
@@ -215,40 +215,42 @@
       </div>`;
   }
 
-  function alsoPaidFor(plan) {
+  /**
+   * One sentence on what the amounts leave out and the plan already pays for (ENJ-01).
+   * An item the plan never pays isn't mentioned (see Q-72). These sample figures have no tax.
+   */
+  function leftOut(plan) {
     const rows = rowsOf(plan, 'average');
     const dollars = App.state.dollars;
-    const car = rows.filter((r) => r.largeExpenses.today > 0);
-    const home = plan.sample.ourPlan.homes;
-    const carText = dollars === 'today'
-      ? `A car, ${money(car[0].largeExpenses.today)} each time: ${App.list(car.map((r) => r.year))}.`
-      : `A car: ${App.list(car.map((r) => `${money(r.largeExpenses.future)} in ${r.year}`))}.`;
-    const carePerson = plan.sample.ourPlan.careDefault.split(' for ').at(-1);
-    return `
-      <section class="panel" data-testid="also-paid-for">
-        <h2>Your plan also pays for</h2>
-        <p class="help">On top of the amounts above, in ${rows[0].year}. These are yearly figures.</p>
-        <dl class="facts">
-          <div><dt>Mortgage</dt><dd data-testid="paid-mortgage">${home.mortgageMonthly ? `${money(home.mortgageMonthly)} a month to ${home.mortgageLastYear}` : 'None'}</dd></div>
-          <div><dt>Health costs ${App.tag()}</dt><dd data-testid="paid-health">${money(rows[0].healthCost.today)} for the year</dd></div>
-          <div><dt>Long-term care ${App.tag()}</dt><dd data-testid="paid-care">$0 this year<small>Assisted living for 3 years from age 85, for ${esc(carePerson)}.</small></dd></div>
-          <div><dt>Large expenses</dt><dd data-testid="paid-large-expenses">${money(rows[0].largeExpenses[dollars])} this year<small>${carText}</small></dd></div>
-          <div><dt>Tax</dt><dd data-testid="paid-tax">Not included yet<small>These sample figures are before tax.</small></dd></div>
-        </dl>
-      </section>`;
+    const ours = plan.sample.ourPlan;
+    const items = [];
+    const { mortgageMonthly, mortgageLastYear } = ours.homes;
+    if (mortgageMonthly) items.push(`the mortgage (${money(mortgageMonthly)} a month to ${mortgageLastYear})`);
+    if (rows[0].healthCost.today) items.push(`health costs (${money(rows[0].healthCost[dollars])} in ${rows[0].year})`);
+    for (const expense of ours.largeExpenses) {
+      const name = esc(expense.name.toLowerCase());
+      items.push(dollars === 'today'
+        ? `a ${money(expense.amount)} ${name} in ${App.list(expense.years)}`
+        : `a ${name} (${App.list(expense.years.map((year) => `${money(rows.find((r) => r.year === year).largeExpenses.future)} in ${year}`))})`);
+    }
+    const care = /from (\d+), for (.+)$/.exec(ours.careDefault);
+    if (care) items.push(`care for ${esc(care[2])} from ${care[1]}`);
+    if (!items.length) return '';
+    const last = items.pop();
+    const list = items.length ? `${items.join(', ')}${items.length > 1 ? ',' : ''} and ${last}` : last;
+    return `These amounts leave out ${list}. Your plan already pays for them.`;
   }
 
   App.screens.enjoy = () => {
     const plan = App.plan();
-    const { sample } = plan;
-    const ready = sample.result === 'Ready';
+    const ready = plan.sample.result === 'Ready';
     const head = App.screenHead('What can we enjoy?', App.switches());
-    const status = `
-      <p class="status-line ${ready ? 'ready' : 'close'}" data-testid="enjoy-status"><strong>${sample.result}:</strong> works in ${sample.worksInOf100} of 100 simulated futures.</p>`;
     const changed = plan.dirty ? '<p class="note" data-testid="stale-note">These are the sample figures, before your changes.</p>' : '';
-    if (!ready) return `${head}${status}${changed}${facts(plan)}${App.firstLook(plan)}`;
+    // The result itself is in the bar just above (NAV-04).
+    const top = `${head}${facts(plan)}${changed}`;
+    if (!ready) return `${top}${App.firstLook(plan)}`;
     return `
-      ${head}${status}${changed}
+      ${top}
       <section class="panel" data-testid="phase-comparison">
         <h2>Your plan, and what you could plan for</h2>
         <p class="help" data-testid="amounts-explained">Baseline and lifestyle together, ${App.per()}, in ${App.state.dollars === 'today' ? 'today’s' : 'future'} dollars. Rounded estimates.</p>
@@ -261,13 +263,11 @@
         </fieldset>
         ${App.legend([['Your plan', '#8b999d', 'block'], ['You could plan for', 'var(--average)', 'block']])}
         ${levels(plan)}
+        <p class="left-out"><span data-testid="left-out">${leftOut(plan)}</span> <a href="#years/table" data-testid="enjoy-year-by-year">See year by year</a></p>
         <div class="actions">
           <a class="button primary" href="#plan/spending" data-testid="use-the-extra">Use the extra in our plan</a>
-          <a class="button" href="#years/table" data-testid="enjoy-year-by-year">See year by year</a>
         </div>
       </section>
-      ${alsoPaidFor(plan)}
-      ${facts(plan)}
       ${App.firstLook(plan)}`;
   };
 

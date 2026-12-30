@@ -145,9 +145,7 @@ legend { font-weight: 600; padding: 0; }
 .card span { font-size: 0.85rem; color: var(--soft); }
 
 /* What can we enjoy? */
-.status-line { border-radius: 0.5rem; padding: 0.4rem 0.7rem; }
-.status-line.ready { background: var(--ready-soft); }
-.status-line.close { background: var(--close-soft); }
+.left-out { margin: 0.7rem 0 0; }
 .choices { display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); margin-top: 0.25rem; }
 .choice { display: flex; gap: 0.5rem; align-items: flex-start; border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.4rem 0.6rem; cursor: pointer; }
 .choice input { flex: none; margin: 0.15rem 0 0; }
@@ -181,6 +179,8 @@ legend { font-weight: 600; padding: 0; }
 .sections a { display: block; padding: 0.4rem 0.7rem; text-decoration: none; color: var(--ink); border-left: 3px solid transparent; }
 .sections a small { display: block; color: var(--soft); font-size: 0.78rem; }
 .sections a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); }
+.est-dot { display: inline-block; width: 0.5rem; height: 0.5rem; margin-left: 0.35rem; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .section { overflow-x: auto; }
 .section h1 { margin-bottom: 0.35rem; }
 .section.quick { max-width: 48rem; margin: 0.5rem auto; }
@@ -280,6 +280,15 @@ button.line:hover { background: var(--accent-soft); }
 .compare tbody th { font-weight: 400; color: var(--soft); }
 .compare td { font-weight: 600; }
 .compare tr.changed td:last-child { background: var(--close-soft); }
+.whatif-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr); gap: 0.5rem; padding: 0.25rem 0; }
+.whatif-top > .panel { margin: 0; }
+.whatif-chart { grid-column: 1; grid-row: 1; }
+.whatif-results { grid-column: 2; grid-row: 1; }
+.whatif-results .note { margin-bottom: 0; }
+.adjustments .spend input.changed { background: var(--close-soft); border-color: #c27c0e; }
+.was { display: block; font-size: 0.72rem; font-weight: 400; color: var(--soft); }
+.was:empty { display: none; }
+.column-picker button.has-change::after { content: "●"; color: #c27c0e; }
 .adjust-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .adjust { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 7rem minmax(10rem, 16rem); gap: 0.1rem 0.8rem; align-items: center; border-top: 1px solid var(--line); padding: 0.25rem 0.3rem; border-left: 3px solid transparent; }
 .adjust.changed { background: var(--close-soft); border-left-color: #c27c0e; }
@@ -292,16 +301,26 @@ button.line:hover { background: var(--accent-soft); }
   .adjust { grid-template-columns: 1fr 1fr; }
   .adjust .label, .adjust input, .adjust .stops { grid-column: 1 / -1; }
 }
-.actions.sticky { position: sticky; bottom: 0; background: var(--card); padding: 0.4rem 0; border-top: 1px solid var(--line); }
-/* The chart of both plans stays on top while the inputs scroll under it. */
-@media (min-height: 40rem) {
-  .panel.pinned { position: sticky; top: var(--header-h, 0px); z-index: 6; box-shadow: 0 4px 8px -6px rgb(23 38 43 / 0.35); }
-  .adjust input { scroll-margin-top: calc(var(--header-h, 0px) + 20rem); }
+/* The chart and numbers stay in view while the inputs scroll under them. */
+@media (min-height: 36rem) {
+  .whatif-top { position: sticky; top: var(--header-h, 0px); z-index: 6; background: var(--page); }
+}
+/* Narrower: the numbers, then a small chart, then the inputs. Only the numbers stay in view. */
+@media (max-width: 52rem) {
+  .whatif-top { display: contents; }
+  .whatif-top > .panel { margin: 0.4rem 0; }
+}
+@media (max-width: 52rem) and (min-height: 36rem) {
+  .whatif-results { position: sticky; top: var(--header-h, 0px); z-index: 6; box-shadow: 0 4px 8px -6px rgb(23 38 43 / 0.35); }
 }
 @media (max-width: 40rem) {
-  .panel.pinned { padding: 0.4rem 0.6rem; }
-  .panel.pinned h2, .panel.pinned > .help { display: none; }
+  .whatif-results { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+  .whatif-results .compare { margin-top: 0; }
+  .whatif-results .compare th, .whatif-results .compare td { padding-top: 0.05rem; padding-bottom: 0.05rem; }
+  .whatif-chart { padding: 0.4rem 0.6rem; }
+  .whatif-chart h2, .adjustments > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+main :is(input, select, button, summary, a) { scroll-margin-top: calc(var(--stuck-h, 0px) + 0.5rem); }
 
 /* Year by year */
 .tabs { display: inline-flex; gap: 0.2rem; }

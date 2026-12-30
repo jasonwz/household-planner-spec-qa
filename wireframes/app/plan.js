@@ -35,6 +35,8 @@
     return { stocks, text: `${stocks}% stocks, ${100 - stocks}% bonds`, stale };
   }
 
+  App.overallMix = overallMix;
+
   // --- The sections -----------------------------------------------------------
 
   const SECTIONS = [
@@ -215,8 +217,8 @@
           </li>`).join('')}
       </ol>
       <p class="warn" id="phase-error" data-testid="phase-error" role="alert"></p>
-      ${addButton('split-phase', 'Add a phase', 'add-phase', plan.phases.length >= 6)}
-      <p class="help">A new phase splits the selected one and copies its spending. Up to 6.</p>`;
+      ${addButton('add-phase', 'Add a phase', 'add-phase', plan.phases.length >= 6 || lengthOf(longest(plan)) < 2)}
+      <p class="help">“Add a phase” splits the longest one and copies its spending. To split another, select it and use “Split in two.” Up to 6.</p>`;
   }
 
   /** Positions and dates, updated in place so that dragging and typing are not interrupted. */
@@ -316,11 +318,14 @@
     if (problem) input.value = plan.phases.find((p) => p.id === input.dataset.id).last;
     layoutPhases();
   };
-  App.actions['split-phase'] = () => {
+  const lengthOf = (span) => (span.inside ? span.last - span.first + 1 : 0);
+  /** The longest phase, and the earlier one when two are equally long (see Q-69). */
+  const longest = (plan) => App.spans(plan).reduce((best, s) => (lengthOf(s) > lengthOf(best) ? s : best));
+
+  function splitPhase(phase) {
     const plan = App.editing();
-    const phase = selected(plan);
     const span = App.spans(plan).find((s) => s.phase === phase);
-    if (plan.phases.length >= 6 || !span.inside || span.last - span.first < 1) {
+    if (plan.phases.length >= 6 || lengthOf(span) < 2) {
       document.getElementById('phase-error').textContent = 'Pick a phase of 2 years or more to split.';
       return;
     }
@@ -336,7 +341,9 @@
     const name = document.querySelector('[data-testid="phase-name-input"]');
     name.focus();
     name.select();
-  };
+  }
+  App.actions['split-phase'] = () => splitPhase(selected(App.editing()));
+  App.actions['add-phase'] = () => splitPhase(longest(App.editing()).phase);
   App.actions['remove-phase'] = () => {
     const plan = App.editing();
     if (plan.phases.length <= 1) return;
@@ -470,34 +477,44 @@
   const shown = (yearly) => (yearly === null ? null : App.state.unit === 'monthly' ? Math.round(yearly / 12) : yearly);
   const shownTotal = (phase) => (spendTotal(phase) === null ? '—' : money((shown(phase.baseline) ?? 0) + (shown(phase.lifestyle) ?? 0)));
 
-  function spendingTable(plan) {
-    const spans = App.spans(plan);
+  /** The one spending table, in Our plan and What if?: a column for each phase (SET-04, CMP-02). */
+  App.spendTable = ({ spans, prefix = '', cell, total, changed = () => false }) => {
     const column = Math.min(App.ui.spendColumn ?? 0, spans.length - 1);
     const row = (kind, label) => `
-      <tr><th scope="row">${label}</th>${spans.map((s, i) => `
-        <td data-col="${i}">
-          <span class="money-box">$<input type="text" inputmode="numeric" class="money" data-change="spend" data-index="${i}" data-kind="${kind}" data-testid="${kind}-${i + 1}"
-            aria-label="${label} in ${esc(s.phase.name)}, ${App.per(App.state.unit === 'monthly' ? 'monthly' : 'yearly')}" value="${shown(s.phase[kind])?.toLocaleString('en-US') ?? ''}"></span>
-          <span class="tag" data-estimated="${kind}-${i}" data-testid="${kind}-${i + 1}-estimated"${s.phase.estimated[kind] ? '' : ' hidden'}>estimated</span>
-        </td>`).join('')}</tr>`;
+      <tr><th scope="row">${label}</th>${spans.map((s, i) => `<td data-col="${i}">${cell(s, i, kind, label)}</td>`).join('')}</tr>`;
     return `
       <div class="switch-row">
         <span class="help">Type amounts in today’s dollars</span>
         ${App.segment('unit', 'Type amounts by month or year', [['monthly', 'a month'], ['yearly', 'a year']], App.state.unit)}
       </div>
       <div class="column-picker" role="group" aria-label="Phase shown">
-        ${spans.map((s, i) => `<button type="button" data-action="spend-column" data-value="${i}" data-testid="spend-phase-${i + 1}" aria-pressed="${i === column}">${esc(s.phase.name)}</button>`).join('')}
+        ${spans.map((s, i) => `<button type="button" class="${changed(s) ? 'has-change' : ''}" data-action="spend-column" data-value="${i}" data-testid="${prefix}spend-phase-${i + 1}" aria-pressed="${i === column}">${esc(s.phase.name)}</button>`).join('')}
       </div>
-      <table class="spend" data-show="${column}" data-testid="spending-table">
+      <table class="spend" data-show="${column}" data-testid="${prefix}spending-table">
         <thead><tr><td></td>${spans.map((s, i) => `
-          <th scope="col" data-col="${i}" data-testid="spend-head-${i + 1}">${esc(s.phase.name)}<small>${s.inside ? `${s.first}–${s.last}` : 'outside the plan'}</small></th>`).join('')}</tr></thead>
+          <th scope="col" data-col="${i}" data-testid="${prefix}spend-head-${i + 1}">${esc(s.phase.name)}<small>${App.phaseYears(s)}</small></th>`).join('')}</tr></thead>
         <tbody>
           ${row('baseline', 'Baseline')}
           ${row('lifestyle', 'Lifestyle')}
-          <tr class="total"><th scope="row">Total</th>${spans.map((s, i) => `<td data-col="${i}" data-total="${i}" data-testid="total-${i + 1}">${shownTotal(s.phase)}</td>`).join('')}</tr>
+          <tr class="total"><th scope="row">Total</th>${spans.map((s, i) => `<td data-col="${i}" data-total="${i}" data-testid="${prefix}total-${i + 1}">${total(s, i)}</td>`).join('')}</tr>
         </tbody>
       </table>
-      <p class="warn" id="spend-error" data-testid="spend-error" role="alert"></p>
+      <p class="warn" id="spend-error" data-testid="${prefix}spend-error" role="alert"></p>`;
+  };
+  App.phaseYears = (span) => (span.inside ? `${span.first}–${span.last}` : 'outside the plan');
+  App.shownAmount = shown;
+  App.readAmount = digits;
+
+  function spendingTable(plan) {
+    const table = App.spendTable({
+      spans: App.spans(plan),
+      cell: (s, i, kind, label) => `
+        <span class="money-box">$<input type="text" inputmode="numeric" class="money" data-change="spend" data-index="${i}" data-kind="${kind}" data-testid="${kind}-${i + 1}"
+          aria-label="${label} in ${esc(s.phase.name)}, ${App.per(App.state.unit)}" value="${shown(s.phase[kind])?.toLocaleString('en-US') ?? ''}"></span>
+        <span class="tag" data-estimated="${kind}-${i}" data-testid="${kind}-${i + 1}-estimated"${s.phase.estimated[kind] ? '' : ' hidden'}>estimated</span>`,
+      total: (s) => shownTotal(s.phase),
+    });
+    return `${table}
       <details data-testid="did-you-include">
         <summary data-testid="did-you-include-toggle">Did you include?</summary>
         <p class="help">Roof and home repairs, property tax and home insurance, cars under $40,000, dental, vision and hearing, travel, gifts and investment adviser fees. A $25,000 roof every 20 years is about $1,250 a year.</p>
@@ -534,10 +551,10 @@
     const yearly = App.state.unit === 'monthly' ? typed * 12 : typed;
     plan.phases[i][kind] = yearly;
     plan.phases[i].estimated[kind] = false;
-    // Later phases that were never typed start with the first phase's amount (SET-04; see Q-67).
+    // A later phase follows the first until one of its own amounts is typed (SET-04).
     if (i === 0) {
       for (const phase of plan.phases.slice(1)) {
-        if (phase[kind] === null || phase.estimated[kind]) {
+        if (phase[kind] === null || App.follows(phase)) {
           phase[kind] = yearly;
           phase.estimated[kind] = true;
         }
@@ -802,7 +819,7 @@
   App.sectionMenu = (plan, current) => `
     <ul>${SECTIONS.map((s) => `
       <li><a href="#plan/${s.key}" data-testid="section-${s.key}"${s.key === current ? ' aria-current="page"' : ''}>
-        <strong>${s.name}</strong>${s.estimated(plan) ? '<span class="tag" data-testid="section-estimated">estimated</span>' : ''}
+        <strong>${s.name}</strong>${s.estimated(plan) ? '<i class="est-dot" title="Has estimated values" data-testid="section-estimated"></i><span class="sr-only">, has estimated values</span>' : ''}
         <small data-testid="section-${s.key}-summary">${s.summary(plan)}</small></a></li>`).join('')}
     </ul>`;
 
@@ -899,7 +916,7 @@
     phases,
     savings: quickSavings,
     spending: (plan) => `${spendingTable(plan)}
-      <p class="help">Type the first phase. The others start with the same amounts, marked “estimated,” until you change them.
+      <p class="help">Type the first phase. The others follow it, marked “estimated,” until you type in them.
         <button type="button" class="linkish" data-action="quick-clear" data-testid="quick-clear-spending">Clear the sample amounts</button></p>
       ${expenses(plan)}`,
     homes: (plan) => {

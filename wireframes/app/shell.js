@@ -76,6 +76,9 @@
     document.documentElement.style.setProperty('--header-h', `${headerNode.offsetHeight}px`);
     for (const box of document.querySelectorAll('[data-chart]')) App.charts[box.dataset.chart](box);
     App.layoutPhases();
+    const pinned = [...document.querySelectorAll('[data-pinned]')].find((node) => node.offsetHeight && getComputedStyle(node).position === 'sticky');
+    const stuck = [headerNode, pinned].reduce((sum, node) => sum + (node && getComputedStyle(node).position === 'sticky' ? node.offsetHeight : 0), 0);
+    document.documentElement.style.setProperty('--stuck-h', `${stuck}px`);
   };
 
   App.render = () => {

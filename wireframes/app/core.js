@@ -118,6 +118,9 @@ App.spans = (plan) =>
     return { phase, index: i, first, last: Math.min(last, plan.lastYear), inside: first <= Math.min(last, plan.lastYear) };
   });
 
+/** A later phase is still estimated, and follows the first, until one of its amounts is typed (SET-04). */
+App.follows = (phase) => ['baseline', 'lifestyle'].every((kind) => phase[kind] === null || phase.estimated[kind]);
+
 /** The name to show for a phase of the sample figures, so that a rename shows everywhere. */
 App.phaseName = (plan, i) => plan.phases.find((phase) => phase.from === i)?.name ?? plan.sample.phases[i].name;
 
