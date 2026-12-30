@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.17, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.18, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -36,6 +36,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `id` | id | | created by the app | 1 | Section 10 |
 | `version` | integer | 1 or more. Version of the saved format, used for upgrades | 1 | 1 | Section 11 |
 | `name` | text | A nickname | filled in by quick start, otherwise required | 1 | SET-18, SEC-03, SEC-05 |
+| `sample` | choice | `alexAndSam`, `jordanAndLee`, `morganAndCasey`. Empty for the couple’s own households. Kept when renamed, empty on a duplicate | empty | 1 | Section 9 (samples are marked), SET-16, ADM-04; the field is Added |
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
 | `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`, on create and update. Past years allowed | required | 1 | SET-19 |
@@ -195,7 +196,7 @@ Two main homes may overlap while the couple buys one and sells the other. The ma
 
 One record for the whole app, editable only by an admin (ADM-01, ADM-04). Official figures live in `reference-data/`, not here (ADM-02). They include Medicare Part B, the premium age table, the life table and the tax tables.
 
-The limits in this table are Added, except for `floorAge` (FLR-01).
+The limits in this table are Added, except for `floorAge` (FLR-01). The Assumptions screen marks a value as changed when it differs from the Default column (section 9; comparing with the default is Added).
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
@@ -282,7 +283,7 @@ Spending is the plan as the couple entered it. Extra they haven't used is left o
 | `healthCost` | number | | calculated | 1 | ENJ-04 |
 | `withdrawalsBySource` | list | By `taxType`. They add up to `totalWithdrawals` | calculated | 1 | ENJ-05; the sum is Added |
 | `totalWithdrawals` | number | | calculated | 1 | ENJ-04 |
-| `totalPlannedSpending` | number | `spendingByLabel`, `largeExpenses` and `healthCost` together. Whether tax joins it in slice 2 is open (Q-73) | calculated | 1 | ENJ-05; the parts are Added |
+| `totalPlannedSpending` | number | `spendingByLabel`, `largeExpenses` and `healthCost` together, plus `federalTax` and `stateTax` from slice 2 | calculated | 1 | ENJ-05; the parts are Added |
 | `extraSpending` | number | The phase’s extra under the household’s `pattern`, raised with general inflation to that year. 0 unless the result is Ready, and in working years | calculated | 1 | ENJ-05, CAL-23; the field is Added |
 | `moneyAddedBack` | number | | calculated | 1 | CAL-06 |
 | `balancesByTaxType` | list | By `taxType`, at the end of the year | calculated | 1 | ENJ-04; year end Added |
