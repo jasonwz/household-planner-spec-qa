@@ -3,15 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Household Financial Planner: mockups</title>
-  <style>
-    body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; line-height: 1.5; }
-  </style>
+  <title>Household planner (mockup)</title>
+  <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <h1>Household Financial Planner</h1>
-  <p>Mockups will be listed here. Fictional households only.</p>
-  <h2>Screens</h2>
-  <p>No mockups yet.</p>
+  <!-- One app for every screen. The menu, result bar and style are shared, not copied. -->
+  <div class="banner" data-testid="sample-banner">Sample numbers, before tax. Alex and Sam, and Jordan and Lee, are fictional households.</div>
+  <header id="app-header"></header>
+  <main id="view"></main>
+  <footer data-testid="educational-notice">A mockup for discussion. For education only, not financial advice.</footer>
+  <dialog id="drawer" data-testid="edit-panel" aria-labelledby="drawer-title"></dialog>
+  <div id="toast" role="status" data-testid="toast" hidden></div>
+  <noscript><p>This mockup needs JavaScript.</p></noscript>
+
+  <script src="sample-data.js"></script>
+  <script src="app/core.js"></script>
+  <script src="app/chart.js"></script>
+  <script src="app/mainchart.js"></script>
+  <script src="app/results.js"></script>
+  <script src="app/plan.js"></script>
+  <script src="app/explore.js"></script>
+  <script src="app/shell.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.13. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.17. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
 - Only [data-model.md](data-model.md) is written and approved. The other files are planned.
@@ -8,18 +8,22 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.13. Paths s
 
 ## Slice 1
 
-62 IDs. CMP-02, CMP-03 and CAL-27 span slices 1 to 3; only their slice 1 parts belong here.
+68 IDs. CMP-02, CMP-03, CAL-27 and RDY-07 span slices 1 to 3; only their slice 1 parts belong here.
 
 | PRD ID | Topic | Main spec | Also in |
 |---|---|---|---|
+| NAV-01 | Main menu on every screen | screens/every-screen.md |  |
+| NAV-02 | Section menu in Our plan | screens/setup.md |  |
+| NAV-03 | Lists first | screens/setup.md |  |
+| NAV-04 | Result bar | screens/every-screen.md |  |
 | SET-01 | Couple and who the app accepts | screens/setup.md | data-model.md |
 | SET-19 | Retirement year and working years | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-02 | Accounts | screens/setup.md | data-model.md |
-| SET-03 | Investment mix | screens/setup.md | data-model.md, rules/slice-1.md |
-| SET-04 | Yearly baseline and lifestyle | screens/setup.md | data-model.md |
+| SET-03 | Investment mix for each savings item | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-04 | Baseline and lifestyle for each phase | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-05 | "Did you include?" reminder | screens/setup.md |  |
 | SET-20 | Large expenses | screens/setup.md | data-model.md, rules/slice-1.md |
-| SET-06 | Lifestyle by phase | screens/setup.md | data-model.md, rules/slice-1.md |
+| SET-06 | Phases: names and dates | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-07 | Social Security entry | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-08 | Pension or annuity | screens/setup.md | data-model.md, rules/slice-1.md |
 | SET-09 | Other income in retirement | screens/setup.md | data-model.md, rules/slice-1.md |
@@ -30,15 +34,17 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.13. Paths s
 | SET-15 | Entry checks | screens/setup.md | data-model.md |
 | SET-16 | Sample households | screens/households.md |  |
 | SET-18 | Quick start | screens/setup.md | data-model.md |
-| RDY-01 | Two readiness tests | rules/slice-1.md | data-model.md, screens/home.md |
-| RDY-02 | How long the money must last | rules/slice-1.md | data-model.md |
-| RDY-05 | Result and odds when a plan isn't Ready | screens/home.md | screens/what-can-we-enjoy.md, screens/what-if.md |
+| RDY-01 | Two readiness tests | rules/slice-1.md | data-model.md, screens/overview.md |
+| RDY-02 | How long the plan runs | rules/slice-1.md | data-model.md, screens/overview.md, screens/what-can-we-enjoy.md |
+| RDY-05 | Facts, not advice | screens/overview.md | screens/what-can-we-enjoy.md, screens/what-if.md |
+| RDY-07 | When the money runs short (slice 1 part) | rules/slice-1.md | screens/overview.md, screens/what-can-we-enjoy.md, screens/yearly-table.md, screens/charts.md |
 | ENJ-01 | Your plan and what you could plan for | screens/what-can-we-enjoy.md | rules/slice-1.md |
-| ENJ-02 | Patterns and slider | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
+| ENJ-02 | Patterns and moving extra between phases | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
 | ENJ-04 | Yearly cash flow table | screens/yearly-table.md | data-model.md |
-| ENJ-05 | Income and portfolio charts | screens/charts.md |  |
+| ENJ-05 | Main chart and savings by tax type | screens/charts.md | screens/overview.md, data-model.md |
+| ENJ-07 | Market switch | screens/yearly-table.md | screens/charts.md, data-model.md, rules/slice-1.md |
 | ENJ-08 | Monthly or yearly, today's or future dollars | screens/every-screen.md | data-model.md |
-| ENJ-11 | Turn the extra into real plans | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
+| ENJ-11 | Use the extra by re-planning | screens/what-can-we-enjoy.md | screens/setup.md, rules/slice-1.md |
 | CMP-01 | Original and adjusted side by side | screens/what-if.md |  |
 | CMP-02 | What can be adjusted (slice 1 inputs) | screens/what-if.md |  |
 | CMP-03 | What is compared (slice 1 results) | screens/what-if.md |  |
@@ -48,7 +54,7 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.13. Paths s
 | CAL-35 | Working years | rules/slice-1.md | data-model.md |
 | CAL-01 | Order of steps in each retirement year | rules/slice-1.md |  |
 | CAL-02 | Inflation | rules/slice-1.md | data-model.md |
-| CAL-03 | Lifestyle by phase | rules/slice-1.md |  |
+| CAL-03 | Spending by phase | rules/slice-1.md | data-model.md |
 | CAL-04 | Social Security claiming age | rules/slice-1.md |  |
 | CAL-05 | Spousal benefit | rules/slice-1.md |  |
 | CAL-06 | Extra money | rules/slice-1.md | data-model.md |
