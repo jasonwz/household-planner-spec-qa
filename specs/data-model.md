@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.15, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.16, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -71,9 +71,10 @@ A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The 
 | `yearlyLifestyle` | money | | first phase: required. See the rules below for the others | 1 | SET-04 |
 | `shareOfExtra` | percent | 0 to 100 | from the household's `pattern` | 1 | ENJ-02, CAL-23 |
 
-- The couple types the first phase. The others start with the same two amounts, marked estimated, until the couple changes them (SET-04). Whether an estimated phase follows a later change to the first is open (Q-67).
-- A new phase is made by splitting one, and copies its two amounts (SET-06), with their estimated marks (marks Added).
-- When a phase is removed, the one before it runs longer. If the first is removed, the next one starts in `retirementYear`. Every remaining phase keeps its own amounts (SET-06).
+- The couple types the first phase. The others start with the same two amounts, marked estimated. While a later phase is still estimated, it follows the first one: a change to the first phase’s amounts changes its amounts too. Once the couple types in it, it keeps its own amounts (SET-04).
+- A later phase is still estimated while both its amounts are marked estimated in `estimatedFields`. Typing either amount stops it following, and the amount not typed stays marked estimated (how the marks show this is Added).
+- A new phase is made by splitting one: the longest, unless the couple chooses which. It copies that phase’s two amounts (SET-06), with their estimated marks (marks Added). Which one is split when two are equally long is open (Q-69).
+- When a phase is removed, the one before it runs longer. If the first is removed, the next one starts in `retirementYear`. Every remaining phase keeps its own amounts (SET-06). What a still-estimated phase follows after the first is removed is open (Q-70).
 - With a named pattern, `shareOfExtra` follows the phase's position: first, in between or last. A single phase gets 100. With `custom`, a new phase copies the share of the phase it was split from, and a removed phase's share is dropped (ENJ-02).
 - A phase that falls completely before `retirementYear` or after the plan's last year is ignored. It stays saved (SET-06).
 
@@ -101,13 +102,15 @@ A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The 
 | `planType` | choice | `employerPlan`, `government457b`, `ira`. Pre-tax and Roth only | `ira` for Roth accounts and in quick start, otherwise required | 1 | SET-02, section 10, section 8; Roth default Added |
 | `leftEmployerAt55OrLater` | boolean | Pre-tax employer plan only | true if `retirementYear` ≥ the owner's `birthYear` + 55 | 1 | SET-02, CAL-14 |
 | `balance` | money | A total. Rounded to the nearest $1,000 when saved | required | 1 | SET-02, SEC-07 |
-| `stockPercent` | percent | 0 to 100. The rest is bonds. Every account except cash has one; empty for cash. A picked preset is saved as its percentage (saving only the number is Added; see Q-68) | the `moderate` preset's `stockPercent` (60), marked estimated until the couple picks a preset, types a number or confirms Moderate | 1 | SET-03, SET-18, CAL-36, section 8 |
+| `stockPercent` | percent | 0 to 100. The rest is bonds. Every account except cash has one; empty for cash. A picked or typed mix is saved as its percentage, so it keeps its number if an admin later changes a preset. A mix still marked estimated follows the current `moderate` preset (SET-03) | the `moderate` preset's `stockPercent` (60), marked estimated until the couple picks a preset, types a number or confirms Moderate | 1 | SET-03, SET-18, CAL-36, section 8 |
 | `costBasisPercent` | percent | 0 or more. Taxable only. Above 100 is treated as 100 | 50 | 1 | SET-02, CAL-09, section 8 |
 | `rothContributions` | money | A total. Roth only | none | 2 | RDY-04 |
 | `includeInPlan` | boolean | | true | 1 | SET-02 |
 | `setAsideFor` | choice | `none`, `care`, `legacy`, `emergencies` | `none` | 2 | SET-17 |
 
 In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA savings are split evenly between the two people (section 8). Quick start asks for one mix for each tax type total, and every account made from that total gets it (SET-03).
+
+What if? tries one overall mix. If the couple keeps it, every account except cash is saved with that percentage (SET-03), no longer marked estimated (the mark is Added).
 
 ## LargeExpense
 
