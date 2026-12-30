@@ -104,7 +104,6 @@
   // --- About us ---------------------------------------------------------------
 
   function about(plan) {
-    const life = plan.sample.lifeExpectancy;
     const ages = App.agesIn(plan, plan.lastYear);
     return lines('about-list', [
       ...plan.people.map((person, i) => line({
@@ -113,7 +112,6 @@
         tags: person.lifeTable === 'average' ? App.tag() : '',
       })),
       line({ testid: 'retirement-year', action: 'edit-retirement', title: 'Both retired from', detail: 'The first full year without pay from a main job', value: plan.retirementYear }),
-      line({ testid: 'life-expectancy', title: 'Life expectancy', detail: 'From the official life table', value: `about ${life[0]} and ${life[1]}` }),
       line({ testid: 'plan-last-year', action: 'edit-last-year', title: 'The plan’s last year', detail: `At ages ${ages[0]} and ${ages[1]}`, value: plan.lastYear }),
     ]);
   }

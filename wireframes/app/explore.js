@@ -311,29 +311,30 @@
 
   // --- Year by year ---------------------------------------------------------------
 
-  const MARKETS = [['average', 'Average'], ['poor', 'Poor'], ['strong', 'Strong']];
-  const MARKET_COLORS = { average: '#257de0', poor: '#f47230', strong: '#0f8a6c' };
-  const TAX_COLORS = { cash: '#1f6fb2', taxable: '#d9731a', preTax: '#0f8a6c', roth: '#8a5bc4', hsa: '#b8456e' };
-
   const rowsFor = (plan) => plan.sample.markets[App.state.market].rows;
-  // The strong market flattens the other lines, so it is drawn only when selected (ENJ-05).
-  const drawnMarkets = () => MARKETS.filter(([key]) => key !== 'strong' || App.state.market === 'strong');
+
+  const summary = (plan) => {
+    const short = plan.sample.markets[App.state.market].moneyRunsShortInYear;
+    return `<p class="market-summary" data-testid="market-summary">${App.marketName()} market: ${
+      short ? `<strong class="bad-text">the money runs short in ${short}.</strong>` : 'the money lasts the whole plan.'}${plan.dirty ? ' Sample figures, before your changes.' : ''}</p>`;
+  };
 
   function head(view) {
     const plan = App.plan();
+    // The main chart is yearly. Only the label on a Ready couple's extra follows Monthly.
+    const switches = view === 'charts' && plan.sample.result === 'Ready'
+      ? { note: 'The chart is yearly. Monthly or yearly changes the extra label.' }
+      : { monthlyOff: true, note: 'The sample has yearly figures only.' };
     return `
-      ${App.screenHead('Year by year', App.switches({ monthlyOff: true, note: 'The sample has yearly figures only.' }))}
+      ${App.screenHead('Year by year', App.switches(switches))}
       <div class="switch-row">
         <nav class="tabs" aria-label="View">
           <a href="#years/table" data-testid="view-table"${view === 'table' ? ' aria-current="page"' : ''}>Table</a>
           <a href="#years/charts" data-testid="view-charts"${view === 'charts' ? ' aria-current="page"' : ''}>Charts</a>
         </nav>
-        <span class="market"><span class="help">Market</span>${App.segment('market', 'Market shown', MARKETS, App.state.market)}</span>
+        ${view === 'table' ? App.marketSwitch() : ''}
       </div>
-      <p class="market-summary" data-testid="market-summary">${MARKETS.find(([key]) => key === App.state.market)[1]} market: ${
-        plan.sample.markets[App.state.market].moneyRunsShortInYear
-          ? `<strong class="bad-text">the money runs short in ${plan.sample.markets[App.state.market].moneyRunsShortInYear}.</strong>`
-          : 'the money lasts the whole plan.'}${plan.dirty ? ' Sample figures, before your changes.' : ''}</p>`;
+      ${view === 'table' ? summary(plan) : ''}`;
   }
 
   function table(plan) {
@@ -401,23 +402,13 @@
     const used = Object.keys(App.TAX_TYPES).filter((key) => rows.some((row) => row.balances[key][App.state.dollars] > 0));
     const dollars = App.state.dollars === 'today' ? 'Today’s dollars' : 'Future dollars';
     return `
-      <section class="panel" data-testid="chart-markets-panel">
-        <h2>Your savings by market</h2>
-        ${App.legend([...drawnMarkets().map(([key, label]) => [label, MARKET_COLORS[key], key === 'average' ? '' : key === 'poor' ? 'dashed' : 'dotted']), ['Life expectancy', '#52636a', 'dotted']])}
-        <div class="chart" data-chart="markets" data-testid="chart-markets"></div>
-      </section>
+      ${App.mainChartPanel(plan, { summary: summary(plan) })}
       <section class="panel" data-testid="chart-tax-panel">
         <h2>Savings by tax type, ${App.state.market} market</h2>
-        ${App.legend(used.map((key) => [App.TAX_TYPES[key], TAX_COLORS[key], 'block']))}
+        ${App.legend(used.map((key) => [App.TAX_TYPES[key], App.TAX_COLORS[key], 'block']))}
         <div class="chart" data-chart="tax" data-testid="chart-tax"></div>
-      </section>
-      <section class="panel" data-testid="chart-flow-panel">
-        <h2>Income against spending, ${App.state.market} market</h2>
-        ${App.legend([['Social Security', '#8a5bc4', 'block'], ['From savings', '#1f6fb2', 'block'], ['Not covered', '#a4232b', 'hatch'], ['Spending', '#17262b']])}
-        <div class="chart" data-chart="flow" data-testid="chart-flow"></div>
-        <p class="help">Spending is baseline, lifestyle, health and large expenses. Where savings run out, the hatched part is not covered.</p>
-      </section>
-      <p class="help">${dollars}, before tax. Ages below the years.</p>`;
+        <p class="help">${dollars}, at the end of each year. Ages below the years.</p>
+      </section>`;
   }
 
   App.screens.years = () => {
@@ -425,59 +416,18 @@
     return head(view) + (view === 'charts' ? charts(App.plan()) : table(App.plan()));
   };
 
-  App.charts.markets = (box) => {
-    const plan = App.plan();
-    const rows = rowsFor(plan);
-    App.drawChart(box, {
-      testid: 'chart-markets',
-      label: `Savings by year in ${App.list(drawnMarkets().map(([, label]) => label.toLowerCase()))} markets. The table view has the figures.`,
-      ...App.yearAxis(rows),
-      bands: App.bands(plan),
-      marks: App.balanceMarks(plan, App.state.market),
-      series: drawnMarkets().map(([key, label]) => ({
-        name: label, color: MARKET_COLORS[key], width: key === App.state.market ? 3.5 : 1.8,
-        dash: key === 'poor' ? '7 3' : key === 'strong' ? '2 3' : null,
-        values: plan.sample.markets[key].rows.map((r) => r.totalBalance[App.state.dollars]),
-      })).map((s) => ({ ...s, dash: s.dash ?? 'none' })),
-    });
-  };
-
-  const shortMarks = (plan) => App.balanceMarks(plan, App.state.market).filter((mark) => mark.kind !== 'life');
-
   App.charts.tax = (box) => {
     const plan = App.plan();
     const rows = rowsFor(plan);
     const stack = Object.entries(App.TAX_TYPES)
-      .map(([key, name]) => ({ name, color: TAX_COLORS[key], values: rows.map((r) => r.balances[key][App.state.dollars]) }))
+      .map(([key, name]) => ({ name, color: App.TAX_COLORS[key], values: rows.map((r) => r.balances[key][App.state.dollars]) }))
       .filter((layer) => layer.values.some((v) => v > 0));
     App.drawChart(box, {
       testid: 'chart-tax',
       label: `Savings by tax type and year, ${App.state.market} market. The table view has the figures.`,
-      ...App.yearAxis(rows), bands: App.bands(plan), marks: shortMarks(plan), stack,
+      ...App.yearAxis(rows), bands: App.bands(plan), marks: App.balanceMarks(plan, App.state.market), stack,
     });
   };
 
-  App.charts.flow = (box) => {
-    const plan = App.plan();
-    const rows = rowsFor(plan);
-    const d = App.state.dollars;
-    // The outline on top of the stack is spending: income plus whatever isn't covered.
-    App.drawChart(box, {
-      testid: 'chart-flow',
-      label: `Income and spending by year, ${App.state.market} market. The table view has the figures.`,
-      ...App.yearAxis(rows), bands: App.bands(plan), marks: shortMarks(plan),
-      stack: [
-        { name: 'Social Security', color: '#8a5bc4', values: rows.map((r) => r.socialSecurity[d]) },
-        { name: 'From savings', color: '#1f6fb2', values: rows.map((r) => r.totalWithdrawals[d]) },
-        { name: 'Not covered', color: '#a4232b', hatch: true, values: rows.map((r) => r.shortfall[d]) },
-      ],
-      outline: 'Spending',
-    });
-  };
-
-  App.actions.market = (el) => {
-    App.state.market = el.dataset.value;
-    App.render();
-  };
   App.actions.export = () => App.toast('Export is not built in this mockup.');
 })();

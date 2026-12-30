@@ -133,6 +133,31 @@ legend { font-weight: 600; padding: 0; }
 .tooltip strong, .tooltip span { display: block; }
 .tooltip i { display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.3rem; border-radius: 0.1rem; }
 
+/* The main chart */
+.main-chart .market { margin-bottom: 0.3rem; }
+.toggles { gap: 0.25rem 0.35rem; }
+.toggles button { font-size: 0.8rem; min-height: 1.9rem; padding: 0 0.55rem; border-color: var(--line); color: var(--ink); }
+.toggles button[aria-pressed="false"] { color: var(--soft); text-decoration: line-through; background: var(--page); }
+.toggles button[aria-pressed="false"] i { opacity: 0.25; }
+.toggles i { margin-right: 0; }
+.legend i.thick { height: 0.35rem; border-radius: 0.2rem; }
+.plot { position: relative; }
+.chart text.savings-ink { fill: #4a2a9a; font-weight: 600; }
+.chart text.gap-label { fill: #12452a; font-weight: 700; }
+.chart text.letter { fill: var(--ink); font-size: 9.5px; font-weight: 700; }
+.numbers { position: absolute; z-index: 5; pointer-events: none; display: none; background: var(--ink); color: #fff; border-radius: 0.45rem; padding: 0.4rem 0.6rem; font-size: 0.78rem; width: max-content; max-width: 17rem; }
+.numbers.on { display: block; }
+.numbers > strong, .numbers > span { display: block; }
+.numbers dl { margin: 0.2rem 0 0; }
+.numbers dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+.numbers dt i { display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.3rem; border-radius: 0.1rem; }
+.numbers dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* On a phone the numbers go under the chart, not over it. */
+.plot.under .numbers { position: static; display: block; width: auto; max-width: none; margin-top: 0.3rem; }
+.plot.under .numbers:not(.on) { background: var(--accent-soft); color: var(--ink); }
+.events { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.1rem 1rem; font-size: 0.8rem; }
+.events b { display: inline-block; width: 1.1rem; height: 1.1rem; line-height: 1rem; margin-right: 0.2rem; border: 1px solid var(--ink); border-radius: 50%; text-align: center; font-size: 0.68rem; }
+
 /* Overview */
 .answer { border-left: 0.35rem solid; border-radius: 0.5rem; padding: 0.55rem 0.8rem; margin: 0.3rem 0; }
 .answer.ready { background: var(--ready-soft); border-color: var(--ready); }

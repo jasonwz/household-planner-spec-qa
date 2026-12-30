@@ -22,7 +22,7 @@
 
   /**
    * spec: { label, years, ageText(i), series: [{ name, color, values, dash, width }],
-   *         stack: [{ name, color, values, hatch }], outline: name, bands: [{ name, from, to }],
+   *         stack: [{ name, color, values }], bands: [{ name, from, to }],
    *         marks: [{ year, text, kind }], tipTitle(i), testid }
    */
   App.drawChart = (box, spec) => {
@@ -68,11 +68,6 @@
 
     box.textContent = '';
     const svg = make('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', 'aria-label': spec.label, tabindex: 0 }, box);
-    const defs = make('defs', {}, svg);
-    const hatch = make('pattern', { id: 'hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    make('rect', { width: 6, height: 6, fill: '#fcebec' }, hatch);
-    make('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: '#a4232b', 'stroke-width': 2 }, hatch);
-
     // Phase bands, labelled with names when they all fit and numbers when they don't.
     const labels = [];
     (spec.bands ?? []).forEach((band, i) => {
@@ -100,9 +95,8 @@
 
     for (const layer of stacks) {
       const back = [...layer.lower.keys()].reverse().map((i) => `L${x(i).toFixed(1)} ${y(layer.lower[i]).toFixed(1)}`).join('');
-      make('path', { d: `${path(layer.upper)}${back}Z`, fill: layer.hatch ? 'url(#hatch)' : layer.color, 'fill-opacity': layer.hatch ? 1 : 0.82, stroke: '#fff', 'stroke-width': 1 }, svg);
+      make('path', { d: `${path(layer.upper)}${back}Z`, fill: layer.color, 'fill-opacity': 0.82, stroke: '#fff', 'stroke-width': 1 }, svg);
     }
-    if (spec.outline) make('path', { d: path(base), fill: 'none', stroke: '#17262b', 'stroke-width': 2 }, svg);
     for (const series of spec.series ?? []) {
       make('path', { d: path(series.values), fill: 'none', stroke: series.color, 'stroke-width': series.width ?? 2.5, 'stroke-dasharray': series.dash ?? 'none', 'stroke-linejoin': 'round' }, svg);
     }
@@ -110,7 +104,7 @@
     for (const mark of marks) {
       const yText = bandRow + 12 + mark.row * 14;
       const color = mark.kind === 'short' ? '#a4232b' : '#52636a';
-      make('line', { x1: mark.at, x2: mark.at, y1: yText - 8, y2: height - bottom, stroke: color, 'stroke-width': mark.kind === 'short' ? 2 : 1.2, 'stroke-dasharray': mark.kind === 'life' ? '2 3' : mark.kind === 'short' ? 'none' : '5 3' }, svg);
+      make('line', { x1: mark.at, x2: mark.at, y1: yText - 8, y2: height - bottom, stroke: color, 'stroke-width': mark.kind === 'short' ? 2 : 1.2, 'stroke-dasharray': mark.kind === 'short' ? 'none' : '5 3' }, svg);
       make('text', { x: mark.at + (mark.flip ? -4 : 4), y: yText, 'text-anchor': mark.flip ? 'end' : 'start', class: `halo ${mark.kind === 'short' ? 'bad' : ''}` }, svg, mark.text);
     }
 
@@ -130,7 +124,6 @@
       cross.setAttribute('visibility', 'visible');
       tip.hidden = false;
       tip.innerHTML = `<strong>${App.esc(spec.tipTitle(at))}</strong>${all
-        .filter((s) => !s.hatch || s.values[at] > 0)
         .map((s) => `<span><i style="background:${s.color}"></i>${s.name} <b>${App.money(s.values[at])}</b></span>`)
         .join('')}`;
       const scale = box.clientWidth / width;

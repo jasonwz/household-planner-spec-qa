@@ -16,25 +16,22 @@
         : 'The money lasts the whole plan';
       return `<div><dt>${label}</dt><dd data-testid="fact-${key}-market">${text}</dd></div>`;
     };
-    const [a, b] = App.names(plan).map(esc);
-    const life = plan.sample.lifeExpectancy;
     const ages = App.agesIn(plan, plan.lastYear);
     const chosen = plan.lastYear !== plan.sample.planLastYear;
     return `
       <dl class="facts" data-testid="facts">
         ${market('average', 'Average market')}
         ${market('poor', 'Poor market')}
-        <div><dt>Life expectancy</dt><dd data-testid="fact-life-expectancy">About ${life[0]} for ${a} and ${life[1]} for ${b}</dd></div>
         <div><dt>The plan’s last year</dt>
-          <dd data-testid="fact-last-year">${plan.lastYear}, at ${ages[0]} and ${ages[1]}
+          <dd data-testid="fact-last-year">We plan to ${plan.lastYear}, when you’d be ${ages[0]} and ${ages[1]}
             <button type="button" class="linkish" data-action="last-year-open" data-testid="change-last-year" aria-expanded="${!!App.ui.lastYear}">Change</button>
-            <small data-testid="fact-last-year-why">${chosen ? 'A year you chose.' : 'Later than life expectancy, because one of you may well live longer.'}</small></dd></div>
+            ${chosen ? '<small data-testid="fact-last-year-why">A year you chose.</small>' : ''}</dd></div>
       </dl>
       ${lastYearPanel(plan)}`;
   }
 
   // The 2062 figures are the example given for Alex and Sam; they are not in the sample data.
-  const EXAMPLE = { key: 'alex-sam', year: 2062, works: 83, alive: 42 };
+  const EXAMPLE = { key: 'alex-sam', year: 2062, works: 83, longer: '4 in 10' };
 
   function lastYearResult(plan, year) {
     const earliest = plan.startYear + 5;
@@ -43,7 +40,7 @@
     const ages = App.agesIn(plan, year);
     const line = `<p>In ${year} you would be ${ages[0]} and ${ages[1]}.</p>`;
     if (plan.key === EXAMPLE.key && year === EXAMPLE.year) {
-      return `${line}<p><strong data-testid="last-year-example">Works in ${EXAMPLE.works} of 100 simulated futures. There is a ${EXAMPLE.alive}% chance at least one of you is still alive then.</strong></p>`;
+      return `${line}<p><strong data-testid="last-year-example">Works in ${EXAMPLE.works} of 100 simulated futures. About ${EXAMPLE.longer} couples your age would need their money to last longer.</strong></p>`;
     }
     if (year === plan.sample.planLastYear) {
       return `${line}<p>This is the app’s own year: works in ${plan.sample.worksInOf100} of 100.</p>`;
@@ -107,8 +104,9 @@
       const first = sample.phases[0];
       const amount = App.pick(first.couldPlanFor[plan.pattern]);
       answer = `You could plan for <span data-testid="answer-amount">${money(amount)}</span> ${App.per()} through ${first.lastYear}.`;
-      under = `<p data-testid="answer-odds"><strong class="ready-text">Ready:</strong> works in ${sample.worksInOf100} of 100 simulated futures. ${
-        App.state.dollars === 'today' ? 'Baseline and lifestyle together, in today’s dollars.' : `Baseline and lifestyle together, in ${first.firstYear} dollars, rising with prices each year.`}</p>`;
+      // The result is in the bar just above (NAV-04).
+      under = `<p data-testid="answer-explained">Baseline and lifestyle together, in ${
+        App.state.dollars === 'today' ? 'today’s dollars.' : `${first.firstYear} dollars, rising with prices each year.`} Health costs, cars and care are paid on top.</p>`;
     }
     const stocks = sample.ourPlan.savings.overallStockPercent;
     return `
@@ -119,13 +117,7 @@
       </section>
       ${App.firstLook(plan)}
       ${facts(plan)}
-      <section class="panel" data-testid="balance-panel">
-        <h2>Your savings over time</h2>
-        ${App.legend([['Average market', 'var(--average)'], ['Poor market', 'var(--poor)', 'dashed'], ['Life expectancy', '#52636a', 'dotted']])}
-        <div class="chart" data-chart="overview" data-testid="balance-chart"></div>
-        <p class="help">${App.state.dollars === 'today' ? 'Today’s dollars' : 'Future dollars'}, at the end of each year. Ages below the years.${
-          plan.dirty ? ' These are the sample figures, before your changes.' : ''}</p>
-      </section>
+      ${App.mainChartPanel(plan)}
       <div class="cards">
         <a class="card" href="#enjoy" data-testid="card-enjoy"><strong>What can we enjoy?</strong><span>${
           ready ? 'What you could plan for in each phase.' : 'Your result and the facts behind it.'}</span></a>
@@ -135,14 +127,9 @@
         <a href="#quick-start/about" data-testid="try-quick-start">Try the first-time path (Quick start)</a></p>`;
   };
 
-  /** Life expectancy, the start and the year the money runs short, for any balance chart. */
+  /** Today and the year the money runs short, for a chart of balances. */
   App.balanceMarks = (plan, market) => {
-    const rows = rowsOf(plan, market);
-    const life = plan.sample.lifeExpectancy;
-    const marks = [{ year: rows[0].year, text: 'You are here', kind: 'now' }];
-    plan.people.forEach((person, i) => {
-      marks.push({ year: person.born + life[i], text: `${person.name} ${life[i]}`, kind: 'life' });
-    });
+    const marks = [{ year: rowsOf(plan, market)[0].year, text: 'You are here', kind: 'now' }];
     const short = plan.sample.markets[market].moneyRunsShortInYear;
     if (short) marks.push({ year: short, text: `Runs short ${short}`, kind: 'short' });
     return marks;
@@ -153,24 +140,6 @@
     ageText: (i) => `${rows[i].ages[0]}/${rows[i].ages[1]}`,
     tipTitle: (i) => `${rows[i].year}, ages ${rows[i].ages[0]} and ${rows[i].ages[1]}`,
   });
-
-  App.charts.overview = (box) => {
-    const plan = App.plan();
-    const average = rowsOf(plan, 'average');
-    const values = (market) => rowsOf(plan, market).map((r) => r.totalBalance[App.state.dollars]);
-    // "Runs short" belongs to the poor market; the other marks are the same in both.
-    App.drawChart(box, {
-      testid: 'balance-chart',
-      label: `Savings by year in an average and a poor market. In a poor market ${App.poorText(plan)}. The Year by year table has the figures.`,
-      ...App.yearAxis(average),
-      bands: App.bands(plan),
-      marks: App.balanceMarks(plan, 'poor'),
-      series: [
-        { name: 'Average', color: '#257de0', values: values('average') },
-        { name: 'Poor', color: '#f47230', values: values('poor'), dash: '7 3' },
-      ],
-    });
-  };
 
   // --- What can we enjoy? ----------------------------------------------------
 
