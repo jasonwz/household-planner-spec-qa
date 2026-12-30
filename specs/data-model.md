@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.14, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.15, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -17,7 +17,6 @@ This lists what the app saves for Release 1, and the yearly row it calculates.
 | id | Text created by the app. Never shown |
 | text | 1 to 60 characters. No Social Security numbers, account numbers or bank names (SEC-02) |
 | money | Whole US dollars, 0 or more. Yearly and in today's dollars unless stated |
-| signed money | Like money, but can be negative |
 | percent | Percentage points: 3.5 means 3.5% |
 | year | Four-digit calendar year. A first or last year is included (CAL-34) |
 | age | Whole years: calendar year − birth year (CAL-34) |
@@ -42,9 +41,6 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`, on create and update. Past years allowed | required | 1 | SET-19 |
 | `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | none | 1 | Section 8; list Added |
 | `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Added |
-| `investmentMix` | choice | Preset: `conservative`, `balanced`, `moderate`, `aggressive`. Used for every account without its own `stockPercent` | `moderate`, already selected in quick start. Marked estimated until the couple picks a preset or confirms Moderate | 1 | SET-03, SET-18, section 8 |
-| `yearlyBaseline` | money | Without mortgage, health, care or large expenses | required | 1 | SET-04 |
-| `yearlyLifestyle` | money | Amount for the first phase | required | 1 | SET-04, SET-06 |
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
 | `homeCountsTowardLegacy` | boolean | Main home only: the one still owned at the end of the plan | false | 1 | SET-14; the end rule is Added |
 | `phases` | list | 1 to 6 Phase records, in date order | the suggested phases in Assumptions | 1 | SET-06 |
@@ -58,25 +54,28 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `longTermCare` | record | One LongTermCare record | see LongTermCare | 1 | SET-13 |
 | `rothPlan` | record | One RothPlan record | none | 2 | CAL-15 |
 | `incomeFloor` | record | One IncomeFloor record | none | Add-on | FLR-01 |
-| `estimatedFields` | list | Paths of fields still using a default that the couple hasn't confirmed. This includes an optional field left empty to use a preset, such as `stockPercent`. Names are never listed. List records are identified by their `id`, such as `people[p1].claimingAge` for the person whose id is `p1`, or `phases[f2].lifestylePercent` for the phase whose id is `f2` | set by the app | 1 | SET-18, section 10; format and empty fields Added |
+| `estimatedFields` | list | Paths of fields still using a default or a copied amount that the couple hasn't confirmed. Names are never listed. List records are identified by their `id`, such as `people[p1].claimingAge` for the person whose id is `p1`, or `phases[f2].yearlyLifestyle` for the phase whose id is `f2` | set by the app | 1 | SET-04, SET-18, section 10; format Added |
 
 Yearly amounts typed as monthly are multiplied by 12 before saving (Added).
 
 ## Phase
 
-A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The first starts in `retirementYear`, each later one starts the year after the one before it ends, and the last runs to the end of the plan. First years aren't saved.
+A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The first starts in `retirementYear`, each later one starts the year after the one before it ends, and the last runs to the end of the plan. First years aren't saved. Each phase has its own baseline and lifestyle amounts (SET-04).
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
 | `id` | id | | created by the app | 1 | Added |
 | `name` | text | | the suggested name, otherwise required | 1 | SET-06 |
 | `lastYear` | year | Later than the phase before. Empty for the last phase only | suggested phases: the older person's `birthYear` + `lastAge` | 1 | SET-06 |
-| `lifestylePercent` | percent | 0 to 200. The first phase is always 100 | the suggested percentage. A new phase takes the percentage of the phase it was split from | 1 | SET-06, section 8; range Added |
+| `yearlyBaseline` | money | Without mortgage, health, care or large expenses | first phase: required. See the rules below for the others | 1 | SET-04 |
+| `yearlyLifestyle` | money | | first phase: required. See the rules below for the others | 1 | SET-04 |
 | `shareOfExtra` | percent | 0 to 100 | from the household's `pattern` | 1 | ENJ-02, CAL-23 |
 
-- The couple can type a later phase's percentage or its yearly amount. Only the percentage is saved (section 10). A typed amount is turned into a percentage of `yearlyLifestyle`, kept at full precision (Added; see Q-66).
-- With a named pattern, `shareOfExtra` follows the phase's position: first, in between or last. A single phase gets 100. With `custom`, the shares stay as the couple left them (see Q-65).
-- A phase that would start after the plan's last year is ignored (SET-06). It stays saved (Added).
+- The couple types the first phase. The others start with the same two amounts, marked estimated, until the couple changes them (SET-04). Whether an estimated phase follows a later change to the first is open (Q-67).
+- A new phase is made by splitting one, and copies its two amounts (SET-06), with their estimated marks (marks Added).
+- When a phase is removed, the one before it runs longer. If the first is removed, the next one starts in `retirementYear`. Every remaining phase keeps its own amounts (SET-06).
+- With a named pattern, `shareOfExtra` follows the phase's position: first, in between or last. A single phase gets 100. With `custom`, a new phase copies the share of the phase it was split from, and a removed phase's share is dropped (ENJ-02).
+- A phase that falls completely before `retirementYear` or after the plan's last year is ignored. It stays saved (SET-06).
 
 ## Person
 
@@ -102,13 +101,13 @@ A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The 
 | `planType` | choice | `employerPlan`, `government457b`, `ira`. Pre-tax and Roth only | `ira` for Roth accounts and in quick start, otherwise required | 1 | SET-02, section 10, section 8; Roth default Added |
 | `leftEmployerAt55OrLater` | boolean | Pre-tax employer plan only | true if `retirementYear` ≥ the owner's `birthYear` + 55 | 1 | SET-02, CAL-14 |
 | `balance` | money | A total. Rounded to the nearest $1,000 when saved | required | 1 | SET-02, SEC-07 |
-| `stockPercent` | percent | 0 to 100. The rest is bonds. Not for cash. Empty means use the household preset | none | 1 | SET-03, section 10 |
+| `stockPercent` | percent | 0 to 100. The rest is bonds. Every account except cash has one; empty for cash. A picked preset is saved as its percentage (saving only the number is Added; see Q-68) | the `moderate` preset's `stockPercent` (60), marked estimated until the couple picks a preset, types a number or confirms Moderate | 1 | SET-03, SET-18, CAL-36, section 8 |
 | `costBasisPercent` | percent | 0 or more. Taxable only. Above 100 is treated as 100 | 50 | 1 | SET-02, CAL-09, section 8 |
 | `rothContributions` | money | A total. Roth only | none | 2 | RDY-04 |
 | `includeInPlan` | boolean | | true | 1 | SET-02 |
 | `setAsideFor` | choice | `none`, `care`, `legacy`, `emergencies` | `none` | 2 | SET-17 |
 
-In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA savings are split evenly between the two people (section 8).
+In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA savings are split evenly between the two people (section 8). Quick start asks for one mix for each tax type total, and every account made from that total gets it (SET-03).
 
 ## LargeExpense
 
@@ -153,10 +152,9 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 | `mortgageLastYear` | year | Needed if there is a payment. Payments stop earlier if the home is sold | none | 1 | SET-11, CAL-34 |
 | `saleYear` | year | Empty means no planned sale. Only one main home can leave it empty | none | 1 | SET-11; the main home rule is Added |
 | `netCashFromSale` | money | One total. Needed with `saleYear` | none | 1 | SET-11 |
-| `baselineChangeAfterSale` | signed money | Added to the yearly baseline from the sale year on | 0 | 1 | SET-11 |
 | `firstYearOwned` | year | Only for a home they plan to buy. Empty means already owned | none | 1 | SET-11, section 10 |
 
-A couple who rents has no Home record.
+A couple who rents has no Home record. A change in spending after a sale, such as new rent, is a new phase with its own baseline (SET-11).
 
 Two main homes may overlap while the couple buys one and sells the other. The main home still owned at the end of the plan is the one that can count toward legacy (SET-14; Added).
 
@@ -254,7 +252,6 @@ The household's overall mix, its average return, volatility and long-term return
 |---|---|---|---|---|---|
 | `name` | text | | Active years, Slower years, Later years | 1 | Section 8 |
 | `lastAge` | age | The older person's age in the phase's last year. Higher than the phase before. Empty for the last phase only | 74, 84, none | 1 | SET-06, section 8 |
-| `lifestylePercent` | percent | 0 to 200. The first is always 100 | 100, 80, 70 | 1 | Section 8; range Added |
 
 ## Pattern
 
