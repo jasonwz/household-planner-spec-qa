@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.16, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.17, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -71,10 +71,10 @@ A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The 
 | `yearlyLifestyle` | money | | first phase: required. See the rules below for the others | 1 | SET-04 |
 | `shareOfExtra` | percent | 0 to 100 | from the household's `pattern` | 1 | ENJ-02, CAL-23 |
 
-- The couple types the first phase. The others start with the same two amounts, marked estimated. While a later phase is still estimated, it follows the first one: a change to the first phase’s amounts changes its amounts too. Once the couple types in it, it keeps its own amounts (SET-04).
+- The couple types the first phase. The others start with the same two amounts, marked estimated. While a later phase is still estimated, it follows the first one: a change to the first phase’s amounts changes its amounts too. Once the couple types in it, it keeps its own amounts. If the first phase is removed, estimated phases keep their amounts, then follow the new first phase from its next change (SET-04).
 - A later phase is still estimated while both its amounts are marked estimated in `estimatedFields`. Typing either amount stops it following, and the amount not typed stays marked estimated (how the marks show this is Added).
-- A new phase is made by splitting one: the longest, unless the couple chooses which. It copies that phase’s two amounts (SET-06), with their estimated marks (marks Added). Which one is split when two are equally long is open (Q-69).
-- When a phase is removed, the one before it runs longer. If the first is removed, the next one starts in `retirementYear`. Every remaining phase keeps its own amounts (SET-06). What a still-estimated phase follows after the first is removed is open (Q-70).
+- A new phase is made by splitting one: the longest (the earlier, if two are equal), unless the couple chooses which. It copies that phase’s two amounts (SET-06), with their estimated marks (marks Added).
+- When a phase is removed, the one before it runs longer. If the first is removed, the next one starts in `retirementYear`. Every remaining phase keeps its own amounts (SET-06).
 - With a named pattern, `shareOfExtra` follows the phase's position: first, in between or last. A single phase gets 100. With `custom`, a new phase copies the share of the phase it was split from, and a removed phase's share is dropped (ENJ-02).
 - A phase that falls completely before `retirementYear` or after the plan's last year is ignored. It stays saved (SET-06).
 
@@ -276,11 +276,14 @@ Spending is the plan as the couple entered it. Extra they haven't used is left o
 | `year` | year | | calculated | 1 | Section 9 |
 | `ages` | list | One age for each person | calculated | 1 | Section 9 |
 | `status` | choice | `working`, `retired` | calculated | 1 | Section 9, CAL-35 |
-| `incomeBySource` | list | By source: Social Security, each income category, net cash from home sales | calculated | 1 | ENJ-04; home sales Added |
+| `incomeBySource` | list | By source: Social Security, each income category, net cash from home sales. Withdrawals have their own field | calculated | 1 | ENJ-04, ENJ-05; home sales Added |
 | `spendingByLabel` | list | By `baseline` and `lifestyle`. Baseline includes the mortgage and care. Large expenses and health costs are left out, because they have their own fields | calculated | 1 | ENJ-04; see Display choices |
 | `largeExpenses` | number | | calculated | 1 | ENJ-04, section 9 |
 | `healthCost` | number | | calculated | 1 | ENJ-04 |
+| `withdrawalsBySource` | list | By `taxType`. They add up to `totalWithdrawals` | calculated | 1 | ENJ-05; the sum is Added |
 | `totalWithdrawals` | number | | calculated | 1 | ENJ-04 |
+| `totalPlannedSpending` | number | `spendingByLabel`, `largeExpenses` and `healthCost` together. Whether tax joins it in slice 2 is open (Q-73) | calculated | 1 | ENJ-05; the parts are Added |
+| `extraSpending` | number | The phase’s extra under the household’s `pattern`, raised with general inflation to that year. 0 unless the result is Ready, and in working years | calculated | 1 | ENJ-05, CAL-23; the field is Added |
 | `moneyAddedBack` | number | | calculated | 1 | CAL-06 |
 | `balancesByTaxType` | list | By `taxType`, at the end of the year | calculated | 1 | ENJ-04; year end Added |
 | `totalBeforeTax` | number | | calculated | 1 | ENJ-04 |
@@ -291,6 +294,8 @@ Spending is the plan as the couple entered it. Extra they haven't used is left o
 | `stateTax` | number | | calculated | 2 | CAL-12 |
 | `totalAfterTax` | number | An estimate | calculated | 2 | ENJ-04 |
 | `withdrawalRate` | percent | | calculated | 3 | CAL-28 |
+
+The main chart draws the second spending line at `totalPlannedSpending` + `extraSpending`, in the average market only. Its savings line is `totalBeforeTax`, and its hatched part is `shortfall`. Phases, retirement, the mortgage’s end and the Social Security and Medicare starts come from the household, not the row (ENJ-05).
 
 ## Rules across records
 

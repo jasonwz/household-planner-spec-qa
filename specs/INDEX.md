@@ -1,6 +1,6 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.16. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.17. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
 - Only [data-model.md](data-model.md) is written and approved. The other files are planned.
@@ -41,7 +41,7 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.16. Paths s
 | ENJ-01 | Your plan and what you could plan for | screens/what-can-we-enjoy.md | rules/slice-1.md |
 | ENJ-02 | Patterns and moving extra between phases | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
 | ENJ-04 | Yearly cash flow table | screens/yearly-table.md | data-model.md |
-| ENJ-05 | Income and portfolio charts | screens/charts.md |  |
+| ENJ-05 | Main chart and savings by tax type | screens/charts.md | screens/overview.md, data-model.md |
 | ENJ-07 | Market switch | screens/yearly-table.md | screens/charts.md, data-model.md, rules/slice-1.md |
 | ENJ-08 | Monthly or yearly, today's or future dollars | screens/every-screen.md | data-model.md |
 | ENJ-11 | Use the extra by re-planning | screens/what-can-we-enjoy.md | screens/setup.md, rules/slice-1.md |
