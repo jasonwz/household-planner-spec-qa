@@ -1,6 +1,6 @@
 # Household Financial Planner: Backlog
 
-**Date:** December 29, 2026
+**Date:** December 30, 2026
 **Companion to:** `household_financial_planner_prd.md`
 
 > **For agents: do not build anything in this file.** An item is in scope only after it moves into the PRD.
@@ -20,18 +20,20 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 | Starting a plan at 65 or older, or at any age when already receiving Social Security or required withdrawals | The hardest decisions come in the years around retirement. A saved plan can still be updated at any age | Older couples ask to use it |
 | Couples more than 3 years apart in age | Medicare, Social Security and phases then start in different years, and required withdrawals may need a different table | Couples with a larger gap ask to use it |
 | Working years longer than 5, with salary, savings, employee contributions and employer match | Release 1 is for spending down. For couples who have saved enough, timing matters more than a few years of savings | The product serves people still saving |
-| Detailed budget by category, with starter amounts and an end date for each item | The answer is meant to be right in direction. Two yearly totals and large expenses are enough | Users can't estimate their totals |
-| Expenses under $40,000 as separate items | They barely move the answer. They belong in the yearly totals | An admin can already lower the minimum in Assumptions |
+| Detailed budget by category, with starter amounts and an end date for each item | The answer is meant to be right in direction. Two yearly totals and goals are enough | Users can't estimate their totals |
+| Goals under $20,000 as separate items | They barely move the answer. They belong in the yearly totals | An admin can already lower the minimum in Assumptions |
 | Suggested fixes, such as "work 2 more years" or "trim lifestyle by $10,000," and the odds if the couple only trims in poor markets | Leading. The couple decides what to change | Users ask the app to suggest options |
 | Plain-language reasons for a result, or a list of the inputs behind it | A plan can miss for many reasons, so naming one is a guess | Users ask why |
 | Birth months and part-years | Whole years are accurate enough for the direction of the answer | Exact dates change a decision |
 | Income from the two years before retirement, for the Medicare surcharge | Only affects up to two years, and the surcharge can be appealed after stopping work | Users retiring at 63 or later ask for it |
 | Singles, with single tax rates throughout and higher care assumptions | Release 1 serves couples. The survivor check already builds the single tax rules | First candidate after Release 1 |
-| Education goals and 529 accounts | Less common for couples near retirement. A tuition cost can be a large expense | Users ask to track the account itself |
+| Education goals and 529 accounts | Less common for couples near retirement. A tuition cost can be a goal | Users ask to track the account itself |
 | Non-mortgage debt tracking | A loan payment can go in the yearly totals | Payoff comparison is added |
 | 72(t) early withdrawals | Payments are locked in for years, so mistakes are costly | The bridge check often fails for real users |
 | Heir's tax rate input | Only affects the legacy comparison, not safe spending | The heirs' view is built |
 | Withdrawal Efficiency Rate | Freedom income and the healthy path already show underspending | Advisors ask for the measure |
+| Custom pattern: moving extra between phases on "What can we enjoy?" | What if? already lets the couple put the extra anywhere | Users want the app to solve their own pattern |
+| Loan balances and net worth | The plan uses the mortgage payment and its last year. The balance is asked only for a planned sale | Users ask for a net worth statement |
 | Several named scenarios | One adjusted version, plus saved copies, covers the need | Users keep many copies |
 | Plan import and export as a file | Saved households and duplicates cover the need | Moving plans between systems |
 | Unused fields for later features (lots, yields, buckets, Roth tranches, ladders, dated state tax) | Easier to add with the feature than to maintain unused | Each feature is built |
@@ -69,13 +71,12 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 - Buying an annuity years before it pays (DIA and QLAC), compared with buying late. Release 1 only covers buying one that pays right away
 
 **Homes**
-- True net proceeds from downsizing: selling costs, moving, new HOA, Section 121 exclusion and income effects
+- More exact proceeds from downsizing: a loan balance that falls over time, moving, new HOA, Section 121 exclusion and income effects
 - Home sale as a long-term care backstop
 - More than two properties, and rental losses
 - Rental keep or sell, with depreciation recapture
 
 **Health and long-term care**
-- Care for both spouses, with different costs for each
 - Self-insure vs. policy comparison
 - Coordinated plan: subsidy years first, then Roth conversions from 65
 - Advanced Medicare surcharge rules: municipal bond income and the SSA-44 appeal
