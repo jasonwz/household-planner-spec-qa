@@ -24,17 +24,28 @@
 
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>';
 
+  const SUCCESS_HELP = 'The share of 1,000 simulated markets in which your savings last the whole plan.';
+  // Screens that open with their own note about whose results they show.
+  const RESULT_SCREENS = ['overview', 'enjoy', 'whatif', 'years'];
+
   /** NAV-04: the result stays in view. */
-  function resultBar() {
-    const plan = App.plan();
+  function resultBar(screen) {
+    const household = App.plan();
+    const plan = App.results(household);
     const { result, worksInOf100 } = plan.sample;
-    const ready = result === 'Ready';
+    let note = '';
+    if (!RESULT_SCREENS.includes(screen)) {
+      if (household.isNew) note = 'Alex and Sam’s results, not yours. This mockup doesn’t recalculate.';
+      else if (App.edited(household)) note = 'Sample results, before your changes. This mockup doesn’t recalculate.';
+    }
     return `
-      <div class="result-bar ${ready ? 'ready' : 'close'}" data-testid="result-bar">
+      <div class="result-bar ${App.verdictClass(result)}" data-testid="result-bar">
         <div class="wrap">
-          <span><strong data-testid="result-status"><span aria-hidden="true">${ready ? '●' : '◐'}</span> ${result}:</strong> <span data-testid="result-works">works in ${worksInOf100} of 100.</span></span>
-          <span data-testid="result-poor">Poor market: ${App.poorText(plan)}.</span>
-          ${plan.dirty || App.state.assumptionsChanged ? '<span class="dirty" data-testid="result-note">This mockup doesn’t recalculate.</span>' : ''}
+          <span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${worksInOf100}%</span>
+            <button type="button" class="help-mark" data-action="success-help" aria-expanded="${!!App.ui.successHelp}" aria-label="What success rate means" data-testid="success-help-button">?</button></span>
+          <span data-testid="result-poor">${App.poorLine(plan)}</span>
+          <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${SUCCESS_HELP}</span>
+          ${note ? `<span class="dirty" data-testid="result-note">${note}</span>` : ''}
         </div>
       </div>`;
   }
@@ -42,13 +53,16 @@
   const gear = (screen) =>
     `<a class="icon" href="#assumptions" data-testid="settings-button" aria-label="Settings: assumptions" title="Assumptions"${screen === 'assumptions' ? ' aria-current="page"' : ''}>${GEAR}</a>`;
 
+  // NAV-01: the app's name is in the same place on every screen.
+  const BRAND = '<span class="brand" data-testid="app-name">Household Financial Planner</span>';
+
   function header() {
     const { screen, sub } = App.route();
-    if (screen === 'sign-in') return '';
-    // The list is where a household is chosen, so no one household's menu or result shows there (Q-75).
+    if (screen === 'sign-in') return `<div class="topline wrap">${BRAND}</div>`;
+    // The list is where a household is chosen, so no one household's menu or result shows there (NAV-01).
     if (screen === 'households' || !App.plan() && screen !== 'quick-start') {
       return `
-        <div class="topline wrap"><span class="brand">Household planner</span>
+        <div class="topline wrap">${BRAND}
           ${screen === 'households' ? '' : '<a href="#households" data-testid="to-households">All households</a>'}
           ${gear(screen)}</div>`;
     }
@@ -56,15 +70,15 @@
       // Quick start shows its steps instead of the menu (NAV-01).
       const at = Math.max(0, App.QUICK_STEPS.findIndex(([key]) => key === sub));
       return `
-        <div class="topline wrap"><span class="brand">Household planner</span><span class="title">Quick start</span>
-          <a href="#${App.draft?.isNew ? 'households' : 'overview'}" data-testid="quick-exit">Exit</a></div>
+        <div class="topline wrap quick">${BRAND}<span class="title">Quick start</span>
+          <a class="exit" href="#${App.draft?.isNew ? 'households' : 'overview'}" data-testid="quick-exit">Exit</a></div>
         <nav class="steps wrap" aria-label="Quick start steps" data-testid="quick-steps">
           ${App.QUICK_STEPS.map(([key, name], i) => `<a href="#quick-start/${key}" data-testid="step-${key}" class="${i < at ? 'done' : ''}"${i === at ? ' aria-current="step"' : ''}>${name}</a>`).join('')}
         </nav>`;
     }
     return `
       <div class="topline wrap">
-        <span class="brand">Household planner</span>
+        ${BRAND}
         <select data-change="household" data-testid="household-switcher" aria-label="Household">
           ${App.openable().map((h) => `<option value="${h.key}"${h.key === App.state.household ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}
           <option value="all-households">All households</option>
@@ -74,7 +88,7 @@
       <nav class="menu wrap" aria-label="Main menu" data-testid="main-menu">
         ${MENU.map(([key, name]) => `<a href="#${key}" data-testid="menu-${key}"${key === screen ? ' aria-current="page"' : ''}>${name}</a>`).join('')}
       </nav>
-      ${resultBar()}`;
+      ${resultBar(screen)}`;
   }
 
   const headerNode = document.getElementById('app-header');
@@ -89,6 +103,13 @@
   };
 
   // --- Rendering ----------------------------------------------------------------
+
+  App.actions['success-help'] = () => {
+    App.ui.successHelp = !App.ui.successHelp;
+    App.refreshChrome();
+    document.querySelector('[data-testid="success-help-button"]')?.focus({ preventScroll: true });
+    App.redraw();
+  };
 
   App.redraw = () => {
     // What sticks below the header needs to know how tall it is.
@@ -106,7 +127,6 @@
     // Keep the keyboard where it was.
     const focused = document.activeElement?.dataset?.testid;
     headerNode.innerHTML = header();
-    headerNode.hidden = screen === 'sign-in';
     document.getElementById('view').innerHTML = App.screens[screen]();
     App.redraw();
     if (focused) document.querySelector(`[data-testid="${focused}"]`)?.focus({ preventScroll: true });
@@ -138,10 +158,14 @@
     if (drawer.open) drawer.close();
   };
 
-  /** spec: { title, note, fields: [{ key, label, type, value, options, help, show }], save(values) -> error, remove() } */
+  /**
+   * spec: { title, note, fields: [{ key, label, type, value, options, help, show }], save(values) -> error, remove() }
+   * A field of type 'note' holds no value: its render(values) is shown and kept up to date.
+   */
   App.drawer = (spec) => {
     panel = spec;
     const field = (f) => {
+      if (f.type === 'note') return `<div class="field" data-field="${f.key}" data-testid="note-${f.key}"></div>`;
       const id = `field-${f.key}`;
       const attrs = `id="${id}" name="${f.key}" data-testid="${id}"`;
       let control;
@@ -179,7 +203,7 @@
 
   function values() {
     const form = drawer.querySelector('form');
-    return Object.fromEntries(panel.fields.map((f) => {
+    return Object.fromEntries(panel.fields.filter((f) => f.type !== 'note').map((f) => {
       const control = form.elements[f.key];
       if (f.type === 'checkbox') return [f.key, control.checked];
       const text = control.value.trim();
@@ -190,7 +214,11 @@
   }
   function showFields() {
     const now = values();
-    for (const f of panel.fields) if (f.show) drawer.querySelector(`[data-field="${f.key}"]`).hidden = !f.show(now);
+    for (const f of panel.fields) {
+      const node = drawer.querySelector(`[data-field="${f.key}"]`);
+      if (f.show) node.hidden = !f.show(now);
+      if (f.type === 'note') node.innerHTML = f.render(now);
+    }
   }
   drawer.addEventListener('input', showFields);
   drawer.addEventListener('submit', (event) => {

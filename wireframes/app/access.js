@@ -29,7 +29,7 @@
     const message = MESSAGES[sub] ?? '';
     return `
       <section class="panel sign-in" data-testid="sign-in-panel">
-        <h1 data-testid="screen-title">Household Financial Planner</h1>
+        <h1 data-testid="screen-title">Sign in</h1>
         <p data-testid="sign-in-purpose">See whether you can stop working, and how much you can enjoy.</p>
         <form novalidate data-testid="sign-in-form">
           <label for="passcode">Passcode</label>
@@ -75,10 +75,11 @@
   let made = 0;
   App.newKey = () => `n${++made}`;
 
-  const VERDICT = { Ready: 'ready', Close: 'close', 'Not yet': 'notyet' };
-
   function row(plan) {
-    const result = plan.stub ? plan : plan.sample;
+    // Morgan and Casey have no sample figures, only what this list shows.
+    const sample = plan.stub ? null : App.results(plan).sample;
+    const result = sample?.result ?? plan.result;
+    const rate = sample?.worksInOf100 ?? plan.successRate;
     const year = plan.retirementYear;
     const id = plan.key;
     const button = (action, label, extra = '') =>
@@ -87,9 +88,11 @@
       <li data-testid="household-${id}">
         <div class="who">
           <strong data-testid="household-name-${id}">${esc(plan.name)}</strong>${plan.sampleId ? App.tag('Sample', `household-sample-${id}`) : ''}
-          <small><span data-testid="household-retires-${id}">Retirement year ${year}</span> · <span data-testid="household-updated-${id}">Last updated ${plan.updated}</span></small>
+          <small><span data-testid="household-retires-${id}">Retirement year ${year}</span> · <span data-testid="household-updated-${id}">Balances updated ${plan.updated}</span></small>${plan.isNew
+            ? `<small data-testid="household-sample-results-${id}">Alex and Sam’s sample results, not yours</small>`
+            : !plan.stub && App.edited(plan) ? `<small data-testid="household-stale-${id}">Sample results, before your changes</small>` : ''}
         </div>
-        <p class="verdict ${VERDICT[result.result]}" data-testid="household-result-${id}"><strong>${result.result}</strong> ${result.worksInOf100} of 100</p>
+        <p class="verdict ${App.verdictClass(result)}" data-testid="household-result-${id}"><strong>${result}</strong> Success rate ${rate}%</p>
         <div class="row-actions">
           ${button('household-open', 'Open', ' class="primary"')}
           ${button('household-rename', 'Rename')}
@@ -159,7 +162,7 @@
   App.copyPlan = (plan) => {
     if (plan.stub) return { ...plan };
     const copy = { ...plan };
-    for (const key of ['people', 'phases', 'savings', 'expenses', 'homes', 'income', 'health', 'care', 'legacy']) {
+    for (const key of ['people', 'phases', 'savings', 'goals', 'homes', 'income', 'health', 'care', 'legacy']) {
       copy[key] = structuredClone(plan[key]);
     }
     let n = 0;

@@ -1,5 +1,6 @@
 // Shared by every screen: sample data, state, formatting and small building blocks.
 // Results are only ever read from the sample data. Nothing here simulates or solves anything.
+// The one exception is the estimate of the cash from a home sale (CAL-37).
 'use strict';
 
 const App = (window.App = {
@@ -14,7 +15,7 @@ const App = (window.App = {
 
 App.esc = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-App.money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+App.money = (n) => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 App.short = (n) =>
   n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${Math.round(n)}`;
 App.sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -52,7 +53,8 @@ function makePlan(sample) {
     };
   });
 
-  const expenses = ours.largeExpenses.map((item) => ({
+  // The sample file still calls goals "large expenses".
+  const goals = ours.largeExpenses.map((item) => ({
     id: id('e'), name: item.name, amount: item.amount, label: item.label, first: item.years[0],
     every: item.years.length > 1 ? item.years[1] - item.years[0] : null,
     last: item.years.length > 1 ? item.years.at(-1) : null, on: true,
@@ -65,6 +67,7 @@ function makePlan(sample) {
     key: names.join('-').toLowerCase(),
     source: names.join('-').toLowerCase(), // whose sample figures these are
     sampleId: names.join('-').toLowerCase(), // set while it is one of the samples
+    isNew: false, // made with "New household": its results are Alex and Sam's
     updated: 'Dec 29, 2026',
     name: sample.name,
     startYear: retirementYear,
@@ -80,14 +83,15 @@ function makePlan(sample) {
       baseline: phase.baselineYearly, lifestyle: phase.lifestyleYearly, estimated: { baseline: false, lifestyle: false },
     })),
     savings,
-    expenses,
+    goals,
     homes: [{
       id: id('h'), name: 'Our home', kind: 'main', value: ours.homes.value, payment: ours.homes.mortgageMonthly,
-      firstYear: null, lastYear: ours.homes.mortgageLastYear, saleYear: null, netCash: null, firstOwned: null,
+      firstYear: null, lastYear: ours.homes.mortgageLastYear, saleYear: null, loanBalance: null, firstOwned: null,
     }],
     income: [],
     health: { total: ours.healthCostFirstYear, before65: [null, null], from65: [null, null] },
-    care: { on: true, type: 'assistedLiving', person: carePerson, age: 85, years: 3, confirmed: false },
+    // One entry for each partner; only the younger one's is on by default (SET-13).
+    care: names.map((_, i) => ({ on: i === carePerson, type: 'assistedLiving', age: 85, years: 3, confirmed: false })),
     legacy: { amount: ours.legacy, countHome: false, confirmed: false },
     nextId: () => id('n'),
   };
@@ -97,7 +101,7 @@ function makePlan(sample) {
 App.SAMPLES = ['alex-sam', 'jordan-lee', 'morgan-casey'];
 App.makeSample = (id) => {
   if (id === 'morgan-casey') {
-    return { key: id, sampleId: id, stub: true, name: 'Morgan and Casey', retirementYear: 2030, updated: 'Dec 29, 2026', result: 'Not yet', worksInOf100: 71 };
+    return { key: id, sampleId: id, stub: true, name: 'Morgan and Casey', retirementYear: 2030, updated: 'Dec 29, 2026', result: 'Not yet', successRate: 71 };
   }
   return makePlan(window.SAMPLE_DATA.households.find((h) => h.name.split(' and ').join('-').toLowerCase() === id));
 };
@@ -135,11 +139,84 @@ App.follows = (phase) => ['baseline', 'lifestyle'].every((kind) => phase[kind] =
 /** The name to show for a phase of the sample figures, so that a rename shows everywhere. */
 App.phaseName = (plan, i) => plan.phases.find((phase) => phase.from === i)?.name ?? plan.sample.phases[i].name;
 
-App.poorText = (plan) => {
-  const market = plan.sample.markets.poor;
-  if (!market.moneyRunsShortInYear) return 'the money lasts the whole plan';
+// --- Results: whose figures a screen shows -----------------------------------
+
+let reference;
+/**
+ * The household as results screens show it. A new household has no figures of its own, so it shows
+ * Alex and Sam's, with their names, phase names, ages and years.
+ */
+App.results = (plan = App.plan()) => (plan.isNew ? (reference ??= App.makeSample(App.SAMPLES[0])) : plan);
+
+/** Whether what was entered differs from what the figures were made from. */
+App.edited = (plan) => plan.dirty || App.assumptionsChanged();
+
+/** What a results screen says first when its figures aren't quite this household's. */
+App.resultsNote = (plan = App.plan()) => {
+  if (plan.isNew) {
+    return '<p class="sample-note" data-testid="new-household-note">These results are Alex and Sam’s, not yours. This mockup doesn’t recalculate.</p>';
+  }
+  return App.edited(plan) ? '<p class="sample-note" data-testid="stale-note">Sample results, before your changes. This mockup doesn’t recalculate.</p>' : '';
+};
+
+App.verdictClass = (result) => ({ Ready: 'ready', Close: 'close', 'Not yet': 'notyet' })[result] ?? 'close';
+App.verdictMark = (result) => `<span aria-hidden="true">${result === 'Ready' ? '●' : '◐'}</span>`;
+
+App.SAFE = 'Your savings last the whole plan, even in a poor market.';
+
+/** What happens to savings in one market (RDY-07), for the older spouse. */
+App.marketSentence = (plan, key) => {
+  const market = plan.sample.markets[key];
+  if (!market.moneyRunsShortInYear) return 'savings last the whole plan.';
   const older = App.older(plan);
-  return `runs short in ${market.moneyRunsShortInYear}, when ${App.esc(plan.people[older].name)} is ${market.agesThen[older]}`;
+  return `savings run out when ${App.esc(plan.people[older].name)} is about ${market.agesThen[older]}. The plan goes to ${plan.sample.agesInLastYear[older]}.`;
+};
+/** The one line of the result bar. */
+App.poorLine = (plan) => (plan.sample.result === 'Ready' ? App.SAFE : `Poor market: ${App.marketSentence(plan, 'poor')}`);
+
+/** Must-have spending alone is shown for information, and hidden when it would repeat the result (RDY-01). */
+App.mustHaves = (plan) => {
+  const same = plan.phases.every((phase) => !phase.lifestyle) && !plan.legacy.amount;
+  return same ? '' : `<p class="must-haves" data-testid="must-haves">Must-have spending alone: ${plan.sample.mustHavesWorksInOf100}%.</p>`;
+};
+
+/** ENJ-07: the steady return behind a market, beside its switch. */
+App.steadyReturn = (plan, key) => `${plan.sample.markets[key].steadyReturnPercent}% a year, before inflation`;
+
+// --- Checks and estimates on what was entered --------------------------------
+
+App.savingsTotal = (plan) => App.sum(plan.savings.filter((a) => a.include).map((a) => a.balance ?? 0));
+
+/** SET-15: a plain question about a likely typing mistake. It never blocks saving. */
+App.entryCheck = (plan, what, amount, unit = '') => {
+  const total = App.savingsTotal(plan);
+  if (!total || !(amount > (total * App.setting('entryCheck')) / 100)) return '';
+  return `${App.esc(what)}: ${App.money(amount)}${unit} is ${Math.round((amount / total) * 100)}% of your investments. Is that right?`;
+};
+
+/** CAL-37: the cash a planned sale brings, step by step. null when there isn't enough to work it out. */
+App.homeSale = (plan, home) => {
+  const years = home.saleYear - plan.startYear;
+  if (!home.saleYear || !(home.value >= 0) || home.value === null || years < 0) return null;
+  const rise = (1 + App.setting('generalInflation') / 100) ** years;
+  const costs = App.setting('homeSellingCost');
+  const price = home.value * rise;
+  const net = price * (1 - costs / 100);
+  // The loan stays at today's balance, and is gone once the last payment has been made.
+  const mortgage = home.payment > 0;
+  const paidOff = mortgage && home.saleYear > home.lastYear;
+  if (mortgage && !paidOff && (home.loanBalance === null || home.loanBalance === undefined)) return null;
+  const loan = mortgage && !paidOff ? home.loanBalance : 0;
+  const cash = Math.max(0, net - loan);
+  return {
+    value: home.value, years, costs, mortgage, paidOff, loan,
+    price: Math.round(price), fees: Math.round(price) - Math.round(net), cash: Math.round(cash), today: Math.round(cash / rise),
+  };
+};
+/** "about $658,000, or $490,000 in today's dollars" */
+App.saleText = (sale) => {
+  const round = (n) => App.money(Math.round(n / 1000) * 1000);
+  return `about ${round(sale.cash)}, or ${round(sale.today)} in today’s dollars`;
 };
 
 /** The amount the switches ask for, from an object with monthlyToday, yearlyFuture and so on. */
