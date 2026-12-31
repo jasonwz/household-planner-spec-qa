@@ -3,7 +3,9 @@
 
 (() => {
   const { esc, money } = App;
-  const MINIMUM_EXPENSE = 40000;
+  const goalMinimum = () => App.setting('goalMinimum');
+  const LEAVE_OUT_HELP = 'Untick to leave it out without deleting it.';
+  const LOAN_HELP = 'For a home you plan to buy, the loan you expect to take.';
 
   /** The plan being edited: the Quick start draft while in Quick start, otherwise the household's. */
   App.editing = () => (App.route().screen === 'quick-start' ? App.draft.plan : App.plan());
@@ -11,7 +13,10 @@
   const touch = (what) => {
     const plan = App.editing();
     plan.dirty = true;
-    if (what === 'savings') plan.savingsChanged = true;
+    if (what === 'savings') {
+      plan.savingsChanged = true;
+      plan.updated = 'today'; // the date on Households is when balances were updated
+    }
     App.refreshChrome();
   };
 
@@ -23,7 +28,7 @@
 
   // --- Totals of what is typed ------------------------------------------------
 
-  const savingsTotal = (plan) => sumOf(plan.savings.filter((a) => a.include), 'balance');
+  const savingsTotal = App.savingsTotal;
   const spendTotal = (phase) => (phase.baseline === null && phase.lifestyle === null ? null : (phase.baseline ?? 0) + (phase.lifestyle ?? 0));
 
   /** The overall mix comes from the sample. It is only restated when there is nothing to blend. */
@@ -36,6 +41,18 @@
   }
 
   App.overallMix = overallMix;
+
+  /** Health costs in the household's own retirement year, read from that year of the sample figures. */
+  function healthIn(plan) {
+    const wanted = Math.max(plan.retirementYear, plan.startYear);
+    const rows = plan.sample.markets.average.rows;
+    const row = rows.find((r) => r.year === wanted) ?? rows[0];
+    return `${money(row.healthCost.today)} in ${row.year}`;
+  }
+  const careSummary = (plan) => {
+    const on = plan.people.filter((_, i) => plan.care[i].on).map((person) => esc(person.name));
+    return on.length === 2 ? 'care for both' : on.length ? `care for ${on[0]}` : 'no care';
+  };
 
   // --- The sections -----------------------------------------------------------
 
@@ -79,8 +96,8 @@
     },
     {
       key: 'health', name: 'Health and care',
-      summary: (p) => `${money(p.health.total)} in ${p.startYear} · care ${p.care.on ? 'on' : 'off'}`,
-      estimated: (p) => !p.care.confirmed || p.health.before65.every((v) => v === null),
+      summary: (p) => `${healthIn(p)} · ${careSummary(p)}`,
+      estimated: (p) => p.care.some((c) => !c.confirmed) || p.health.before65.every((v) => v === null),
     },
     {
       key: 'legacy', name: 'Legacy',
@@ -186,7 +203,7 @@
         <div class="track">
           ${inside.map((s) => `
             <button type="button" class="segment-phase c${s.index + 1}" data-action="select-phase" data-id="${s.phase.id}" data-seg="${s.phase.id}" data-testid="timeline-phase-${s.index + 1}" aria-pressed="${s.phase === current}">
-              <span class="long">${esc(s.phase.name)}</span><span class="short">${s.index + 1}</span>
+              <span class="long"><span data-name>${esc(s.phase.name)}</span><small data-length></small></span><span class="short">${s.index + 1}</span>
             </button>`).join('')}
           ${inside.slice(1).map((s, i) => `
             <div class="divider" role="slider" tabindex="0" data-handle="${inside[i].phase.id}" data-testid="divider-${i + 1}"
@@ -236,7 +253,8 @@
       seg.classList.remove('tight');
       // The drag handles cover each end, so a narrow phase shows its number.
       seg.classList.toggle('tight', seg.clientWidth < 72 || seg.querySelector('.long').scrollWidth > seg.clientWidth - 8);
-      seg.title = `${s.phase.name}, ${s.first}–${s.last}`;
+      seg.querySelector('[data-length]').textContent = yearsText(lengthOf(s));
+      seg.title = `${s.phase.name}, ${s.first}–${s.last}, ${yearsText(lengthOf(s))}`;
     }
     inside.slice(1).forEach((s, i) => {
       const handle = root.querySelector(`[data-handle="${inside[i].phase.id}"]`);
@@ -266,7 +284,7 @@
       row.querySelector('[data-first]').textContent = s.inside ? s.first : '—';
       row.classList.toggle('outside', !s.inside);
       row.querySelector('[data-ages]').innerHTML = s.inside
-        ? `ages ${App.agesIn(plan, s.first).join(' and ')} to ${App.agesIn(plan, s.last).join(' and ')}`
+        ? `${yearsText(lengthOf(s))} · ages ${App.agesIn(plan, s.first).join(' and ')} to ${App.agesIn(plan, s.last).join(' and ')}`
         : 'Outside the plan. Kept, but not used.';
       const input = row.querySelector('input');
       if (input && document.activeElement !== input) input.value = s.phase.last;
@@ -303,7 +321,7 @@
       return;
     }
     phase.name = name;
-    document.querySelector(`[data-seg="${phase.id}"] .long`)?.replaceChildren(name);
+    document.querySelector(`[data-seg="${phase.id}"] [data-name]`)?.replaceChildren(name);
     document.querySelector(`[data-row="${phase.id}"] [data-name]`).textContent = name;
     touch();
     layoutPhases();
@@ -317,6 +335,7 @@
     layoutPhases();
   };
   const lengthOf = (span) => (span.inside ? span.last - span.first + 1 : 0);
+  const yearsText = (n) => `${n} ${n === 1 ? 'year' : 'years'}`;
   /** The longest phase, and the earlier one when two are equally long (see Q-69). */
   const longest = (plan) => App.spans(plan).reduce((best, s) => (lengthOf(s) > lengthOf(best) ? s : best));
 
@@ -442,7 +461,7 @@
         { key: 'costBasis', label: 'Cost basis, percent', type: 'number', value: a.costBasis ?? 50, show: (v) => v.type === 'taxable' },
         { key: 'planType', label: 'Kind of plan', type: 'select', value: a.planType, options: [['employerPlan', 'Employer plan'], ['government457b', 'Government 457(b)'], ['ira', 'IRA']], show: (v) => v.type === 'preTax' },
         { key: 'left55', label: 'Did you leave, or will you leave, this employer in or after the year you turned 55?', type: 'checkbox', value: a.left55, show: (v) => v.type === 'preTax' && v.planType === 'employerPlan' },
-        { key: 'include', label: 'Count this in the plan', type: 'checkbox', value: a.include },
+        { key: 'include', label: 'Count this in the plan', type: 'checkbox', value: a.include, help: LEAVE_OUT_HELP },
       ],
       save: (v) => {
         if (!v.name) return 'Type a name.';
@@ -476,7 +495,7 @@
   const shownTotal = (phase) => (spendTotal(phase) === null ? '—' : money((shown(phase.baseline) ?? 0) + (shown(phase.lifestyle) ?? 0)));
 
   /** The one spending table, in Our plan and What if?: a column for each phase (SET-04, CMP-02). */
-  App.spendTable = ({ spans, prefix = '', cell, total, changed = () => false }) => {
+  App.spendTable = ({ plan, spans, prefix = '', cell, total, changed = () => false }) => {
     const column = Math.min(App.ui.spendColumn ?? 0, spans.length - 1);
     const row = (kind, label) => `
       <tr><th scope="row">${label}</th>${spans.map((s, i) => `<td data-col="${i}">${cell(s, i, kind, label)}</td>`).join('')}</tr>`;
@@ -490,7 +509,7 @@
       </div>
       <table class="spend" data-show="${column}" data-testid="${prefix}spending-table">
         <thead><tr><td></td>${spans.map((s, i) => `
-          <th scope="col" data-col="${i}" data-testid="${prefix}spend-head-${i + 1}">${esc(s.phase.name)}<small>${App.phaseYears(s)}</small></th>`).join('')}</tr></thead>
+          <th scope="col" data-col="${i}" data-testid="${prefix}spend-head-${i + 1}">${esc(s.phase.name)}<small>${App.phaseYears(plan, s)}</small></th>`).join('')}</tr></thead>
         <tbody>
           ${row('baseline', 'Baseline')}
           ${row('lifestyle', 'Lifestyle')}
@@ -499,12 +518,18 @@
       </table>
       <p class="warn" id="spend-error" data-testid="${prefix}spend-error" role="alert"></p>`;
   };
-  App.phaseYears = (span) => (span.inside ? `${span.first}–${span.last}` : 'outside the plan');
+  /** A phase's years and both ages (SET-04). */
+  App.phaseYears = (plan, span) => {
+    if (!span.inside) return 'outside the plan';
+    const ages = plan.people.map((person) => `${span.first - person.born}–${span.last - person.born}`);
+    return `${span.first}–${span.last}<span>ages ${ages.join(' and ')}</span>`;
+  };
   App.shownAmount = shown;
   App.readAmount = digits;
 
   function spendingTable(plan) {
     const table = App.spendTable({
+      plan,
       spans: App.spans(plan),
       cell: (s, i, kind, label) => `
         <span class="money-box">$<input type="text" inputmode="numeric" class="money" data-change="spend" data-index="${i}" data-kind="${kind}" data-testid="${kind}-${i + 1}"
@@ -513,26 +538,39 @@
       total: (s) => shownTotal(s.phase),
     });
     return `${table}
+      <div id="phase-checks">${phaseChecks(plan)}</div>
       <details data-testid="did-you-include">
         <summary data-testid="did-you-include-toggle">Did you include?</summary>
-        <p class="help">Roof and home repairs, property tax and home insurance, cars under $40,000, dental, vision and hearing, travel, gifts and investment adviser fees. A $25,000 roof every 20 years is about $1,250 a year.</p>
+        <p class="help">Roof and home repairs, property tax and home insurance, cars under ${money(goalMinimum())}, dental, vision and hearing, travel, gifts and investment adviser fees. A $25,000 roof every 20 years is about $1,250 a year.</p>
       </details>`;
   }
 
-  const expenseText = (e) => `${e.label} · ${e.every ? `every ${e.every} years, ${e.first} to ${e.last ?? 'the end of the plan'}` : `once, in ${e.first}`}`;
+  // --- Entry checks (SET-15): questions, never blocks ----------------------------
 
-  function expenses(plan) {
+  const checkList = (testid, texts) => texts.filter(Boolean).map((text) => `<p class="note check-note" data-testid="${testid}">${text}</p>`).join('');
+  const phaseChecks = (plan) => checkList('entry-check-phase', App.spans(plan).filter((s) => s.inside)
+    .map((s) => App.entryCheck(plan, s.phase.name, spendTotal(s.phase) ?? 0, ' a year')));
+  const goalChecks = (plan) => checkList('entry-check-goal', plan.goals.filter((goal) => goal.on)
+    .map((goal) => App.entryCheck(plan, goal.name, goal.amount)));
+
+  /** A goal's schedule, also shown in What if? (CMP-02). */
+  App.goalSchedule = (goal, first = goal.first) =>
+    `${goal.label} · ${goal.every ? `every ${goal.every} years, ${first} to ${goal.last ?? 'the end of the plan'}` : `once, in ${first}`}`;
+
+  function goals(plan) {
     return `
-      <h3>Large expenses</h3>
-      <p class="help">A single cost of $40,000 or more, such as a car or a wedding.</p>
-      ${lines('expense-list', plan.expenses.map((e, i) => line({
-        testid: `expense-${i + 1}`, action: 'edit-expense', id: e.id, title: esc(e.name), detail: expenseText(e),
-        tags: e.on ? '' : App.tag('off'), value: `${money(e.amount)}${e.every ? ' each' : ''}`,
+      <h3>Goals</h3>
+      <p class="help">A single cost of ${money(goalMinimum())} or more, once or repeated, such as a car, a wedding or a home down payment.</p>
+      ${lines('expense-list', plan.goals.map((e, i) => line({
+        testid: `expense-${i + 1}`, action: 'edit-expense', id: e.id, title: esc(e.name),
+        detail: `${App.goalSchedule(e)}${e.on ? '' : '. Left out of the plan. Nothing is deleted.'}`,
+        tags: e.on ? '' : App.tag('left out'), value: `${money(e.amount)}${e.every ? ' each' : ''}`,
       })))}
-      ${addButton('add-expense', 'Add a large expense', 'add-expense')}`;
+      ${goalChecks(plan)}
+      ${addButton('add-expense', 'Add a goal', 'add-expense')}`;
   }
 
-  const spending = (plan) => `${spendingTable(plan)}${expenses(plan)}`;
+  const spending = (plan) => `${spendingTable(plan)}${goals(plan)}`;
 
   App.changes.spend = (input) => {
     const plan = App.editing();
@@ -564,6 +602,7 @@
       document.querySelector(`[data-estimated="${kind}-${n}"]`).hidden = !phase.estimated[kind];
       document.querySelector(`[data-total="${n}"]`).textContent = shownTotal(phase);
     });
+    document.getElementById('phase-checks').innerHTML = phaseChecks(plan);
     touch();
   };
   App.actions.unit = (el) => {
@@ -575,12 +614,12 @@
     App.render();
   };
 
-  function expenseDrawer(expense) {
+  function goalDrawer(goal) {
     const plan = App.editing();
-    const isNew = !expense;
-    const e = expense ?? { name: '', amount: null, label: 'baseline', first: plan.retirementYear, every: null, last: null, on: true };
+    const isNew = !goal;
+    const e = goal ?? { name: '', amount: null, label: 'baseline', first: plan.retirementYear, every: null, last: null, on: true };
     App.drawer({
-      title: isNew ? 'Add a large expense' : e.name,
+      title: isNew ? 'Add a goal' : e.name,
       fields: [
         { key: 'name', label: 'Name', type: 'text', value: e.name },
         { key: 'amount', label: 'Amount each time, in today’s dollars', type: 'money', value: e.amount },
@@ -588,46 +627,75 @@
         { key: 'first', label: 'First year', type: 'year', value: e.first },
         { key: 'every', label: 'Repeats every this many years', type: 'number', value: e.every, help: 'Leave empty if it happens once.' },
         { key: 'last', label: 'Last year', type: 'year', value: e.last, help: 'Leave empty to repeat to the end of the plan.', show: (v) => !!v.every },
-        { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: e.on },
+        { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: e.on, help: LEAVE_OUT_HELP },
       ],
       save: (v) => {
         if (!v.name) return 'Type a name.';
-        if (!(v.amount >= MINIMUM_EXPENSE)) return 'Large expenses start at $40,000. Add anything smaller to your yearly totals.';
+        if (!(v.amount >= goalMinimum())) return `Goals start at ${money(goalMinimum())}. Add anything smaller to your yearly totals.`;
         if (!v.first) return 'Type the first year.';
         if (v.every !== null && !(v.every >= 1 && v.every <= 50)) return 'Repeat every 1 to 50 years, or leave it empty.';
         if (v.every && v.last && v.last < v.first) return 'The last year can’t come before the first.';
         const next = { ...v, every: v.every ?? null, last: v.every ? v.last : null };
-        if (isNew) plan.expenses.push({ id: plan.nextId(), ...next });
+        if (isNew) plan.goals.push({ id: plan.nextId(), ...next });
         else Object.assign(e, next);
         touch();
       },
       remove: isNew ? null : () => {
-        plan.expenses.splice(plan.expenses.indexOf(e), 1);
+        plan.goals.splice(plan.goals.indexOf(e), 1);
         touch();
       },
     });
   }
-  App.actions['add-expense'] = () => expenseDrawer(null);
-  App.actions['edit-expense'] = (el) => expenseDrawer(App.editing().expenses.find((e) => e.id === el.dataset.id));
+  App.actions['add-expense'] = () => goalDrawer(null);
+  App.actions['edit-expense'] = (el) => goalDrawer(App.editing().goals.find((e) => e.id === el.dataset.id));
 
   // --- Homes --------------------------------------------------------------------
 
   function homes(plan) {
     const owned = plan.homes.filter((h) => !h.saleYear).length;
+    const sale = (h) => {
+      if (!h.saleYear) return '';
+      const estimate = App.homeSale(plan, h);
+      return ` · sell in ${h.saleYear}${estimate ? `, bringing ${App.saleText(estimate)} (an estimate, before tax)` : ''}`;
+    };
     return `
       ${lines('home-list', plan.homes.map((h, i) => line({
         testid: `home-${i + 1}`, action: 'edit-home', id: h.id, title: esc(h.name),
-        detail: `${h.kind === 'main' ? 'Main home' : 'Second home or rental'} · ${h.payment ? `mortgage ${money(h.payment)} a month to ${h.lastYear}` : 'no mortgage'}${h.saleYear ? ` · sell in ${h.saleYear}` : ''}`,
+        detail: `${h.kind === 'main' ? 'Main home' : 'Second home or rental'} · ${h.payment ? `mortgage ${money(h.payment)} a month, last payment in ${h.lastYear}` : 'no mortgage'}${sale(h)}`,
         value: h.value === null ? '' : money(h.value),
       })))}
       ${addButton('add-home', 'Add a home', 'add-home', owned >= 2)}
-      <p class="help">A home you haven’t planned to sell never counts toward being ready.</p>`;
+      <p class="help">A home you haven’t planned to sell never counts toward being ready. If selling changes what you spend, start a phase that year and change its baseline. The down payment on a next home is a goal.</p>`;
+  }
+
+  /** CAL-37, step by step, for what is in the drawer now. */
+  function saleSteps(plan, home) {
+    const sale = App.homeSale(plan, home);
+    if (!sale) return '<p class="help">Type the value today, the sale year and any loan balance to see the estimate.</p>';
+    const inflation = App.setting('generalInflation');
+    const row = (label, amount, testid) => `<tr data-testid="sale-${testid}"><th scope="row">${label}</th><td>${amount}</td></tr>`;
+    const loan = !sale.mortgage ? row('No mortgage to pay off', money(0), 'loan')
+      : sale.paidOff ? row('Mortgage already paid off by then', money(0), 'loan')
+        : row('Less the loan balance today', money(-sale.loan), 'loan');
+    return `
+      <div class="estimate" data-testid="sale-estimate">
+        <p><strong data-testid="sale-headline">Cash from the sale: ${App.saleText(sale)}.</strong></p>
+        <table>
+          ${row('Value today', money(sale.value), 'value')}
+          ${row(`In ${home.saleYear}, rising ${inflation}% a year for ${sale.years} ${sale.years === 1 ? 'year' : 'years'}`, money(sale.price), 'price')}
+          ${row(`Less selling costs, ${sale.costs}%`, money(-sale.fees), 'costs')}
+          ${loan}
+          ${row('Cash from the sale', money(sale.cash), 'cash')}
+          ${row('In today’s dollars', money(sale.today), 'today')}
+        </table>
+        <p class="help" data-testid="sale-caution">A rough, cautious estimate. Tax isn’t included. The loan is kept at today’s balance.</p>
+      </div>`;
   }
 
   function homeDrawer(home) {
     const plan = App.editing();
     const isNew = !home;
-    const h = home ?? { name: '', kind: 'second', value: null, payment: 0, firstYear: null, lastYear: null, saleYear: null, netCash: null, firstOwned: null };
+    const h = home ?? { name: '', kind: 'second', value: null, payment: 0, firstYear: null, lastYear: null, saleYear: null, loanBalance: null, firstOwned: null };
     App.drawer({
       title: isNew ? 'Add a home' : h.name,
       fields: [
@@ -635,15 +703,20 @@
         { key: 'kind', label: 'Kind', type: 'select', value: h.kind, options: [['main', 'Main home'], ['second', 'Second home or rental']] },
         { key: 'value', label: 'Value today', type: 'money', value: h.value },
         { key: 'payment', label: 'Mortgage payment a month', type: 'money', value: h.payment, help: '0 if there is none. It doesn’t rise with inflation.' },
-        { key: 'lastYear', label: 'Mortgage’s last year', type: 'year', value: h.lastYear, show: (v) => v.payment > 0 },
-        { key: 'saleYear', label: 'Year you plan to sell it', type: 'year', value: h.saleYear, help: 'Leave empty if you don’t plan to. If selling changes what you spend, start a phase that year and change its baseline.' },
-        { key: 'netCash', label: 'Cash you expect after the sale', type: 'money', value: h.netCash, help: 'After costs, taxes and paying off the mortgage.', show: (v) => !!v.saleYear },
-        { key: 'firstOwned', label: 'First year you’ll own it', type: 'year', value: h.firstOwned, help: 'Only for a home you plan to buy. Add the down payment as a large expense.' },
+        { key: 'lastYear', label: 'Year of the last mortgage payment', type: 'year', value: h.lastYear, show: (v) => v.payment > 0 },
+        { key: 'saleYear', label: 'Year you plan to sell it', type: 'year', value: h.saleYear, help: 'Leave empty if you don’t plan to.' },
+        { key: 'loanBalance', label: 'Loan balance today', type: 'money', value: h.loanBalance, help: LOAN_HELP, show: (v) => !!v.saleYear && v.payment > 0 },
+        { key: 'estimate', type: 'note', show: (v) => !!v.saleYear, render: (v) => (v.saleYear ? saleSteps(plan, v) : '') },
+        { key: 'firstOwned', label: 'First year you’ll own it', type: 'year', value: h.firstOwned, help: 'Only for a home you plan to buy. Add the down payment as a goal.' },
       ],
       save: (v) => {
         if (!v.name) return 'Type a name.';
-        if (v.payment > 0 && !v.lastYear) return 'Type the mortgage’s last year.';
-        if (v.saleYear && v.netCash === null) return 'Type the cash you expect from the sale.';
+        if (v.payment > 0 && !v.lastYear) return 'Type the year of the last mortgage payment.';
+        if (v.saleYear) {
+          if (!(v.saleYear >= plan.startYear && v.saleYear <= plan.startYear + 99)) return `Choose a sale year from ${plan.startYear}.`;
+          if (v.value === null) return 'Type the value today, so the app can estimate the cash from the sale.';
+          if (v.payment > 0 && v.saleYear <= v.lastYear && v.loanBalance === null) return 'Type the loan balance today.';
+        }
         const next = { ...v, payment: v.payment ?? 0 };
         if (isNew) plan.homes.push({ id: plan.nextId(), firstYear: null, ...next });
         else Object.assign(h, next);
@@ -662,17 +735,19 @@
 
   const CATEGORIES = [['partTime', 'Part-time work'], ['pension', 'Pension'], ['annuity', 'Annuity'], ['rent', 'Rent'], ['oneTime', 'One-time amount']];
 
+  const incomeLines = (plan) => plan.income.map((item, i) => line({
+    testid: `income-${i + 1}`, action: 'edit-income', id: item.id, title: esc(item.name),
+    detail: `${CATEGORIES.find(([key]) => key === item.category)[1]} · from ${item.first}${item.last ? ` to ${item.last}` : ''}${item.on ? '' : '. Left out of the plan. Nothing is deleted.'}`,
+    tags: item.on ? '' : App.tag('left out'), value: `${money(item.amount)}${item.category === 'oneTime' ? '' : ' a year'}`,
+  }));
+
   function income(plan) {
     return lines('income-list', [
       ...plan.people.map((person, i) => line({
         testid: `social-security-${i + 1}`, action: 'edit-benefit', id: i, title: `${esc(person.name)}’s Social Security`,
         detail: `Claim at ${person.claim}`, tags: person.claim === 67 ? App.tag() : '', value: `${money(person.benefit)} a month at 67`,
       })),
-      ...plan.income.map((item, i) => line({
-        testid: `income-${i + 1}`, action: 'edit-income', id: item.id, title: esc(item.name),
-        detail: `${CATEGORIES.find(([key]) => key === item.category)[1]} · from ${item.first}${item.last ? ` to ${item.last}` : ''}`,
-        tags: item.on ? '' : App.tag('off'), value: `${money(item.amount)}${item.category === 'oneTime' ? '' : ' a year'}`,
-      })),
+      ...incomeLines(plan),
     ]) + addButton('add-income', 'Add income', 'add-income');
   }
 
@@ -708,7 +783,7 @@
         { key: 'last', label: 'Last year', type: 'year', value: it.last, help: 'Leave empty for the end of the plan.', show: (v) => v.category !== 'oneTime' },
         { key: 'increase', label: 'Yearly increase, percent', type: 'number', value: it.increase, show: (v) => ['pension', 'annuity'].includes(v.category) },
         { key: 'tax', label: 'Taxed as', type: 'select', value: it.tax, options: [['ordinary', 'Ordinary income'], ['taxFree', 'Tax-free']] },
-        { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: it.on },
+        { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: it.on, help: LEAVE_OUT_HELP },
       ],
       save: (v) => {
         if (!v.name) return 'Type a name.';
@@ -734,20 +809,27 @@
 
   const CARE_TYPES = [['inHome', 'In-home care'], ['assistedLiving', 'Assisted living'], ['nursingHomeShared', 'Nursing home, shared room'], ['nursingHomePrivate', 'Nursing home, private room']];
 
+  const NOT_COUNTED = 'This starts after the plan’s last year, so it isn’t counted.';
+  const careTooLate = (plan, i, age) => plan.people[i].born + age > plan.lastYear;
+
   function health(plan) {
-    const { care } = plan;
     const own = plan.health.before65.some((v) => v !== null) || plan.health.from65.some((v) => v !== null);
+    // The younger partner's entry is the one on by default (SET-13).
+    const younger = 1 - App.older(plan);
     return lines('health-list', [
       line({
         testid: 'health-costs', action: 'edit-health', title: 'Health costs',
         detail: own ? 'Your own amounts' : 'The app’s estimate for both of you, before tax subsidies',
-        tags: own ? '' : App.tag(), value: `${money(plan.health.total)} in ${plan.startYear}`,
+        tags: own ? '' : App.tag(), value: healthIn(plan),
       }),
-      line({
-        testid: 'long-term-care', action: 'edit-care', title: 'Long-term care',
-        detail: care.on ? `${CARE_TYPES.find(([key]) => key === care.type)[1]}, ${care.years} years from age ${care.age}, for ${esc(plan.people[care.person].name)}` : 'Not planned',
+      ...plan.care.map((care, i) => line({
+        testid: i === younger ? 'long-term-care' : 'long-term-care-other', action: 'edit-care', id: i,
+        title: `Long-term care for ${esc(plan.people[i].name)}`,
+        detail: care.on
+          ? `${CARE_TYPES.find(([key]) => key === care.type)[1]}, ${care.years} ${care.years === 1 ? 'year' : 'years'} from age ${care.age}${careTooLate(plan, i, care.age) ? `. ${NOT_COUNTED}` : ''}`
+          : 'Not planned',
         tags: care.confirmed ? '' : App.tag(), value: care.on ? 'On' : 'Off',
-      }),
+      })),
     ]);
   }
 
@@ -767,22 +849,23 @@
       },
     });
   };
-  App.actions['edit-care'] = () => {
+  App.actions['edit-care'] = (el) => {
     const plan = App.editing();
-    const { care } = plan;
+    const i = Number(el.dataset.id);
+    const care = plan.care[i];
     App.drawer({
-      title: 'Long-term care',
+      title: `Long-term care for ${plan.people[i].name}`,
       fields: [
         { key: 'on', label: 'Plan for long-term care', type: 'checkbox', value: care.on },
         { key: 'type', label: 'Kind of care', type: 'select', value: care.type, options: CARE_TYPES, show: (v) => v.on },
-        { key: 'person', label: 'For', type: 'select', value: String(care.person), options: plan.people.map((p, i) => [String(i), p.name]), show: (v) => v.on },
         { key: 'age', label: 'Starting age', type: 'number', value: care.age, show: (v) => v.on },
         { key: 'years', label: 'Number of years', type: 'number', value: care.years, show: (v) => v.on },
+        { key: 'late', type: 'note', show: (v) => v.on && careTooLate(plan, i, v.age), render: () => `<p class="note" data-testid="care-not-counted">${NOT_COUNTED}</p>` },
       ],
       save: (v) => {
         if (v.on && !(v.age >= 1 && v.age <= 110)) return 'Choose a starting age up to 110.';
         if (v.on && !(v.years >= 1 && v.years <= 20)) return 'Choose 1 to 20 years.';
-        Object.assign(care, v, { person: Number(v.person), confirmed: true });
+        Object.assign(care, v, { confirmed: true });
         touch();
       },
     });
@@ -817,7 +900,7 @@
   App.sectionMenu = (plan, current) => `
     <ul>${SECTIONS.map((s) => `
       <li><a href="#plan/${s.key}" data-testid="section-${s.key}"${s.key === current ? ' aria-current="page"' : ''}>
-        <strong>${s.name}</strong>${s.estimated(plan) ? '<i class="est-dot" title="Has estimated values" data-testid="section-estimated"></i><span class="sr-only">, has estimated values</span>' : ''}
+        <strong>${s.name}</strong>${s.estimated(plan) ? App.tag('estimated', 'section-estimated') : ''}
         <small data-testid="section-${s.key}-summary">${s.summary(plan)}</small></a></li>`).join('')}
     </ul>`;
 
@@ -847,7 +930,7 @@
     const rename = (text) => plan.people.reduce((out, person, i) => out.replace(person.name, `Partner ${i + 1}`), text);
     for (const account of plan.savings) account.name = rename(account.name);
     plan.people.forEach((person, i) => { person.name = `Partner ${i + 1}`; });
-    return Object.assign(plan, { key: App.newKey(), name: 'Our plan', sampleId: null, updated: 'today' });
+    return Object.assign(plan, { key: App.newKey(), name: 'Our household', isNew: true, sampleId: null, updated: 'today' });
   }
 
   /** A working copy. Savings are asked as one total for each tax type, each with its own mix. */
@@ -872,7 +955,7 @@
         dirty: false,
         savingsChanged: false,
         people: copy(source.people), phases: copy(source.phases), savings,
-        expenses: copy(source.expenses), homes: copy(source.homes), income: copy(source.income),
+        goals: copy(source.goals), homes: copy(source.homes), income: copy(source.income),
         health: copy(source.health), care: copy(source.care), legacy: copy(source.legacy),
         nextId: () => `q${++n}`,
       },
@@ -881,7 +964,11 @@
 
   function quickAbout(plan) {
     return `
+      <p data-testid="quick-intro">A few questions for a first answer. You can add detail later in Our plan.</p>
       <div class="fields">
+        <div class="field wide"><label for="household-name">A name for your household</label>
+          <input id="household-name" type="text" maxlength="60" value="${esc(plan.name)}" data-change="quick-name" data-testid="quick-household-name">
+          <p class="help">A nickname. Please don’t use real names.</p></div>
         ${plan.people.map((person, i) => `
           <div class="field"><label for="born-${i}">${esc(person.name)}’s birth year</label>
             <input id="born-${i}" class="year" type="number" value="${person.born}" data-change="quick" data-field="born" data-index="${i}" data-testid="quick-born-${i + 1}"></div>`).join('')}
@@ -912,7 +999,7 @@
               <select aria-label="${App.TAX_TYPES[a.type]} investment mix" data-change="quick" data-field="mix" data-index="${a.type}" data-testid="quick-${a.type}-mix">
                 ${App.PRESETS.map(([key, label, share]) => `<option value="${share}"${share === a.stock ? ' selected' : ''}>${label}, ${share}% stocks</option>`).join('')}
               </select>
-              <button type="button" class="linkish" data-action="quick-confirm" data-value="${a.type}" data-testid="quick-${a.type}-confirm"${a.mixEstimated ? '' : ' hidden'}>Confirm</button>
+              <button type="button" class="linkish" data-action="quick-confirm" data-value="${a.type}" data-testid="quick-${a.type}-confirm"${a.mixEstimated ? '' : ' hidden'}>This is right</button>
               ${a.mixEstimated ? App.tag('estimated', `quick-${a.type}-estimated`) : ''}`}</td>
           </tr>`).join('')}
         </tbody>
@@ -927,7 +1014,7 @@
     spending: (plan) => `${spendingTable(plan)}
       <p class="help">Type the first phase. The others follow it, marked “estimated,” until you type in them.
         <button type="button" class="linkish" data-action="quick-clear" data-testid="quick-clear-spending">Clear the sample amounts</button></p>
-      ${expenses(plan)}`,
+      ${goals(plan)}`,
     homes: (plan) => {
       const home = plan.homes[0];
       return `
@@ -935,9 +1022,10 @@
           <div class="field"><label for="payment">Mortgage payment a month</label>
             <span class="money-box">$<input id="payment" type="text" inputmode="numeric" class="money" value="${(home?.payment ?? 0).toLocaleString('en-US')}" data-change="quick" data-field="payment" data-testid="quick-mortgage-payment"></span>
             <p class="help">0 if there is no mortgage.</p></div>
-          <div class="field"><label for="mortgage-end">Its last year</label>
+          <div class="field"><label for="mortgage-end">Year of the last mortgage payment</label>
             <input id="mortgage-end" class="year" type="number" value="${home?.lastYear ?? ''}" data-change="quick" data-field="mortgageEnd" data-testid="quick-mortgage-last-year"></div>
-        </div>`;
+        </div>
+        <p class="help" data-testid="quick-homes-later">Add a second home or a planned sale later in Our plan.</p>`;
     },
     income: (plan) => `
       <p class="help">Each person’s Social Security estimate, assuming work stops at your retirement date.</p>
@@ -945,7 +1033,11 @@
         ${plan.people.map((person, i) => `
           <div class="field"><label for="benefit-${i}">${esc(person.name)}, a month at 67</label>
             <span class="money-box">$<input id="benefit-${i}" type="text" inputmode="numeric" class="money" value="${person.benefit.toLocaleString('en-US')}" data-change="quick" data-field="benefit" data-index="${i}" data-testid="quick-benefit-${i + 1}"></span></div>`).join('')}
-      </div>`,
+      </div>
+      <h3>Other income (optional)</h3>
+      <p class="help">Such as a pension, part-time work or rent.</p>
+      ${plan.income.length ? lines('income-list', incomeLines(plan)) : ''}
+      ${addButton('add-income', 'Add other income', 'add-other-income')}`,
   };
 
   App.screens['quick-start'] = () => {
@@ -959,6 +1051,7 @@
           ? 'A new household, filled in with sample amounts'
           : `${App.names(plan).map(esc).join(' and ')}, a sample household`}</p>
         <h1 data-testid="screen-title">${App.QUICK_STEPS[step][1]}</h1>
+        ${key === 'savings' || key === 'spending' ? '<p class="help" data-testid="quick-estimated-help">Estimated means we filled this in for you.</p>' : ''}
         ${quickContent[key](plan)}
         <p class="warn" id="quick-error" data-testid="quick-error" role="alert"></p>
         <div class="actions">
@@ -967,6 +1060,12 @@
           ${next ? `<a class="button quiet" href="#quick-start/${next}" data-testid="quick-skip">Skip</a>` : ''}
         </div>
       </section>`;
+  };
+
+  App.changes['quick-name'] = (input) => {
+    const name = input.value.trim().slice(0, 60);
+    if (!name) input.value = App.draft.plan.name;
+    else App.draft.plan.name = name;
   };
 
   App.changes.quick = (input) => {
@@ -1045,6 +1144,7 @@
     // A new household is only saved now, so that leaving early adds nothing.
     const plan = isNew ? source : App.plan();
     const draft = App.draft.plan;
+    plan.name = draft.name; // A name changes no result.
     if (draft.dirty) {
       // Amounts cleared and then skipped keep the sample's.
       for (const phase of draft.phases) {
@@ -1052,10 +1152,11 @@
         phase.baseline ??= before.baseline;
         phase.lifestyle ??= before.lifestyle;
       }
-      for (const key of ['retirementYear', 'people', 'phases', 'expenses', 'homes']) plan[key] = draft[key];
+      for (const key of ['retirementYear', 'people', 'phases', 'goals', 'homes', 'income']) plan[key] = draft[key];
       if (draft.savingsChanged) {
         plan.savings = draft.savings.filter((a) => a.balance > 0);
         plan.savingsChanged = true;
+        plan.updated = 'today';
       }
       plan.dirty = true;
     }

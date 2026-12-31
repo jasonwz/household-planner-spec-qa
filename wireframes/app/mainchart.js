@@ -20,8 +20,13 @@
   const SHORT = '#a4232b';
 
   const MARKETS = [['average', 'Average'], ['poor', 'Poor'], ['strong', 'Strong']];
-  App.marketSwitch = () =>
-    `<span class="market"><span class="help">Market</span>${App.segment('market', 'Market shown', MARKETS, App.state.market)}</span>`;
+  // ENJ-07: the steady return behind the chosen market is beside the switch.
+  App.marketSwitch = (plan) => `
+    <div class="market">
+      <span class="help">Market</span>${App.segment('market', 'Market shown', MARKETS, App.state.market)}
+      <strong class="steady" data-testid="steady-return">${App.steadyReturn(plan, App.state.market)}</strong>
+      <span class="help" data-testid="steady-help">Real markets go up and down. This steady return leads to the same result.</span>
+    </div>`;
   App.marketName = () => MARKETS.find(([key]) => key === App.state.market)[1];
   App.actions.market = (el) => {
     App.state.market = el.dataset.value;
@@ -75,7 +80,7 @@
     };
   }
 
-  // What causes a jump in spending (ENJ-05): long-term care and each large expense.
+  // What causes a jump in spending (ENJ-05): long-term care and each goal.
   const SYMBOLS = {
     car: '<path d="M0.5 9V6l2.3-.7L5 1.5h5.2l2.6 3.6 1.7.7V9Z"/><circle cx="4" cy="9" r="1.8" stroke="#fff" stroke-width="0.8"/><circle cx="11" cy="9" r="1.8" stroke="#fff" stroke-width="0.8"/>',
     other: '<path d="M7.5 0 13 5.5 7.5 11 2 5.5Z"/>',
@@ -84,7 +89,7 @@
 
   function causes(plan) {
     const rows = plan.sample.markets.average.rows;
-    const { careDefault, largeExpenses } = plan.sample.ourPlan;
+    const { careDefault, largeExpenses } = plan.sample.ourPlan; // goals, in the sample file's words
     let care = null;
     const found = /(\d+) years from (\d+), for (.+)$/.exec(careDefault ?? '');
     const who = found ? plan.sample.name.split(' and ').indexOf(found[3]) : -1;
@@ -132,7 +137,7 @@
     return `
       <section class="panel main-chart" data-testid="main-chart-panel">
         <h2>Money in, spending and savings</h2>
-        ${App.marketSwitch()}
+        ${App.marketSwitch(plan)}
         ${summary}
         <button type="button" class="legend-button" data-action="legend-open" data-testid="legend-button" aria-expanded="${!!App.ui.legendOpen}" aria-controls="main-legend">Show or hide items${hidden ? ` (${hidden} hidden)` : ''}</button>
         <div id="main-legend" class="legend toggles${App.ui.legendOpen ? ' open' : ''}" role="group" aria-label="Show or hide" data-testid="main-legend">
@@ -154,8 +159,7 @@
           ${events(plan).map((e) => `<li data-testid="event-${e.year}"><b aria-hidden="true">${e.letter}</b> ${e.year}: ${esc(e.text)}</li>`).join('')}
         </ul>
         <p class="help" data-testid="main-note">${dollars}, before tax. Bars and spending lines are a year; savings are at the end of the year. Ages are below the years.${
-          data.could && App.state.dollars === 'future' ? ' Each extra label is the amount in the phase’s first year.' : ''}${
-          plan.dirty ? ' These are the sample figures, before your changes.' : ''}</p>
+          data.could && App.state.dollars === 'future' ? ' Each extra label is the amount in the phase’s first year.' : ''}</p>
       </section>`;
   };
 
@@ -202,7 +206,7 @@
   const ATTEMPTS = GAP_ORDERS.flatMap((_, order) => [[true, false, order], [false, false, order], [true, true, order]]);
 
   App.charts.main = (box) => {
-    const plan = App.plan();
+    const plan = App.results();
     const data = model(plan);
     const { rows, shows } = data;
     const n = rows.length;
@@ -261,7 +265,7 @@
       return measure.getComputedTextLength();
     };
 
-    // Jumps in spending are named first: a symbol over each large expense, then long-term care. Then
+    // Jumps in spending are named first: a symbol over each goal, then long-term care. Then
     // the labels for the extra, which go on the shaded gap where they fit and otherwise just above
     // it. If the plot has no free space for one, room is added above it until every label is clear.
     const jumps = showsSpending(data) ? causes(plan) : { care: null, expenses: [] };
@@ -270,7 +274,7 @@
     let labels = [];
     const y = (value, axis) => top + (1 - value / axis.max) * plot;
     const marks = [{ x: mid(0), text: 'You are here', short: false }];
-    if (data.short) marks.push({ x: x(at(data.short)), text: `Runs short ${data.short}`, short: true });
+    if (data.short) marks.push({ x: x(at(data.short)), text: `Savings run out ${data.short}`, short: true });
     // A mark that would run into the one before it goes a line lower.
     let taken = -Infinity;
     let line = 0;
@@ -290,7 +294,7 @@
       // The years a label covers, with room for the upright edge of a step beside it.
       const under = (area) => rows.map((_, i) => i).filter((i) => x(i) < area.x2 + 3 && x(i + 1) > area.x1 - 3);
       const placed = [];
-      // The line for the year the money runs short runs down the whole plot.
+      // The line for the year savings run out runs down the whole plot.
       const uprights = marks.filter((mark) => mark.short).map((mark) => ({ x1: mark.x - 1, x2: mark.x + 1, y1: mark.y, y2: top + plot }));
       const free = (area) => area.x1 >= mid(0) + 3 && area.x2 <= width - right &&
         !uprights.some((other) => overlaps(area, other, 2)) &&
@@ -375,7 +379,9 @@
       };
       if (careFirst && !placeCare()) return null;
 
-      const order = (could && planned ? data.gaps : []).map((gap, i) => ({ ...gap, i })).sort(GAP_ORDERS[gapOrder]);
+      // On a phone only the first phase's extra is labeled; the others show when a year is tapped.
+      const named = (could && planned ? data.gaps : []).map((gap, i) => ({ ...gap, i })).slice(0, narrow ? 1 : undefined);
+      const order = named.sort(GAP_ORDERS[gapOrder]);
       for (const gap of order) {
         const amount = `+${money(gap.amount)}`;
         const per = App.per();
@@ -526,7 +532,7 @@
       make('path', { ...line, stroke: SAVINGS, 'stroke-width': narrow ? 3.5 : 4.5, 'data-testid': 'line-savings' }, svg);
     }
 
-    // Direct marks: today, and the year the money runs short.
+    // Direct marks: today, and the year savings run out.
     for (const mark of marks) {
       const color = mark.short ? SHORT : '#52636a';
       make('line', { x1: mark.x, x2: mark.x, y1: mark.y + 3, y2: bottom, stroke: color, 'stroke-width': mark.short ? 2 : 1.2, 'stroke-dasharray': mark.short ? 'none' : '2 3' }, svg);
@@ -581,17 +587,19 @@
         ...(care && row.year >= care.first && row.year <= care.last ? [`long-term care for ${care.name}`] : []),
         ...expenses.filter((e) => e.years.includes(row.year)).map((e) => `a ${e.name.toLowerCase()}`),
       ];
+      const gap = data.gaps.find((g) => chosen >= g.first && chosen <= g.last);
       column.setAttribute('x', x(chosen));
       column.setAttribute('visibility', 'visible');
       panel.innerHTML = `
         <strong data-testid="number-year">${row.year}, ages ${row.ages[0]} and ${row.ages[1]} · ${esc(phase.name)}</strong>
         ${event ? `<span>${esc(event.text)}</span>` : ''}
-        ${row.year === data.short ? '<span>Money runs short</span>' : ''}
+        ${row.year === data.short ? '<span>Savings run out</span>' : ''}
         ${caused.length ? `<span data-testid="number-cause">Spending includes ${esc(App.list(caused))}</span>` : ''}
         <dl>
           ${data.sources.filter((s) => shows(s.key) && s.values[chosen] > 0).map((s) => value(s.from ?? s.name, s.values[chosen], s.color, s.key)).join('')}
           ${planned ? value('Planned spending', planned[chosen], '#fff', 'planned') : ''}
           ${could ? value('Could spend', could[chosen], '#fff', 'could') : ''}
+          ${could && gap ? `<div data-testid="number-extra"><dt>Extra ${App.per()}</dt><dd>+${money(gap.amount)}</dd></div>` : ''}
           ${savings ? value('Savings at year end', savings[chosen], '#b9a6f2', 'savings') : ''}
         </dl>`;
       panel.classList.add('on');

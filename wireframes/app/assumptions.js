@@ -1,5 +1,6 @@
 // Assumptions (ADM-01 to ADM-04): app-wide settings for slice 1, and the official figures.
-// The values and their basis come from PRD section 8. Nothing else in the mockup reads them back.
+// The values and their basis come from PRD section 8. They change no result here; only the entry checks
+// (SET-15, SET-20) and the home sale estimate (CAL-37) read them back.
 'use strict';
 
 (() => {
@@ -12,6 +13,7 @@
   const KFF = link('https://www.kff.org/affordable-care-act/state-indicator/marketplace-average-benchmark-premiums/', 'KFF');
   const MILLIMAN = link('https://media.milliman.com/v1/media/edge/images/millimaninc5660-milliman6442-prod27d5-0001/media/Milliman/PDFs/2026-Articles/11-9-26_Comparison-annual-beneficiary-health-care-spending-Medicare-coverage-2026.pdf', 'Milliman, 2026');
   const CARESCOUT = link('https://www.carescout.com/cost-of-care', 'CareScout Cost of Care Survey');
+  const PART_B = link('https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles', 'CMS fact sheet');
   const LIFE_TABLE = link('https://www.ssa.gov/oact/STATS/table4c6.html', 'Social Security Administration');
 
   // --- The settings ------------------------------------------------------------
@@ -59,6 +61,7 @@
     ['prices', 'Prices and inflation', [
       one('generalInflation', 'General inflation', 3, (v) => `${v.toFixed(1)}% a year`, 'CFP case studies.', [0, 20]),
       one('healthInflation', 'Health inflation', 5, (v) => `${v.toFixed(1)}% a year`, 'CFP case studies.', [0, 20]),
+      one('homeSellingCost', 'Home selling costs', 6, (v) => `${v}% of the price`, 'Starting value.', [0, 100]),
     ]],
     ['investments', 'Investments', [
       one('stockReturn', 'Stocks: average yearly return', 8.38, percent, `Horizon Actuarial 2026 survey of 43 advisors, as reported by ${SURVEY}. Before fund fees.`, [-20, 30]),
@@ -74,10 +77,9 @@
       one('bufferYears', 'Spending buffer in cash and bonds', 4, years, 'CFP case studies (4 to 5 years), tested with our own simulation.', [1, 50], whole),
     ]],
     ['readiness', 'Readiness and how long plans run', [
-      one('readyFull', 'Ready: the full plan holds in at least', 85, (v) => `${v}% of futures`, 'Product decision.', [0, 100]),
-      one('readyBaseline', 'Ready: baseline alone holds in at least', 95, (v) => `${v}% of futures`, 'Product decision.', [0, 100]),
-      one('closeMargin', 'Close: within this far of each limit', 10, (v) => `${v} points`, 'Product requirement RDY-01.', [0, 100]),
-      one('horizonChance', 'Plan until the chance either of you is alive is under', 10, percent, 'Starting value.', [1, 100]),
+      one('readyOdds', 'Ready: success rate of at least', 85, percent, 'Product decision. The poor market follows this limit.', [0, 100]),
+      one('closeMargin', 'Close: within this far of the limit', 10, (v) => `${v} points`, 'Product requirement RDY-01.', [0, 100]),
+      one('horizonChance', 'Share of couples whose money would need to last longer than the plan', 10, percent, 'Starting value.', [1, 100]),
       one('minimumYears', 'Shortest plan', 5, (v) => `${years(v)} ahead`, 'Product requirement RDY-02.', [1, 30], whole),
     ]],
     ['phases', 'Phases and extra spending', [
@@ -109,7 +111,7 @@
       one('careYears', 'Care lasts', 3, years, 'Starting value.', [1, 20], whole),
     ]],
     ['limits', 'Limits and checks', [
-      one('largeMinimum', 'Smallest large expense, each time', 40000, money, 'Product decision.'),
+      one('goalMinimum', 'Smallest goal, each time', 20000, money, 'Product decision. A one-time $20,000 lowers safe spending by about $800 a year.'),
       one('entryCheck', 'Ask “is that right?” above this share of investments', 10, percent, 'Product requirement SET-15.', [0, 100]),
       one('workingYears', 'Longest time until retirement', 5, years, 'Product decision.', [0, 20], whole),
     ]],
@@ -118,14 +120,17 @@
   const SETTINGS = GROUPS.flatMap(([, , list]) => list);
   const values = Object.fromEntries(SETTINGS.map((s) => [s.key, { ...s.def }]));
   const changed = (s) => JSON.stringify(values[s.key]) !== JSON.stringify(s.def);
+  App.setting = (key) => values[key].v;
+  App.assumptionsChanged = () => SETTINGS.some(changed);
 
   // The slice 1 official figures that the PRD gives (ADM-02).
   const OFFICIAL = [
     ['partB', 'Medicare Part B, a person', '$2,513 a year ($209.40 a month)', '2027',
-      'CMS, November 17, 2026. The PRD gives no link yet.'],
+      `${PART_B}, November 17, 2026.`],
     ['premiums', 'Health premium before 65, a person, by age', '$14,720 at 55 · $16,086 at 57 · $17,915 at 60 · $19,803 at 64, a year', '2027',
       `${AGE_TABLE}, applied to the ${KFF} benchmark premium.`],
-    ['lifeTable', 'Life table, used for how long plans run', 'Chance of dying at each age', 'The PRD gives no year yet', `${LIFE_TABLE}.`],
+    ['lifeTable', 'Life table, used for how long plans run', 'Chance of dying at each age', '2023',
+      `2023 period table, from the 2026 Trustees Report, ${LIFE_TABLE}.`],
   ];
 
   // --- The screen --------------------------------------------------------------
@@ -149,7 +154,7 @@
       ${admin() ? `
         <div class="row-actions">
           <button type="button" data-action="setting-edit" data-id="${s.key}" data-testid="edit-${s.key}" aria-label="Edit ${esc(s.label)}">Edit</button>
-          <button type="button" class="quiet" data-action="setting-reset" data-id="${s.key}" data-testid="reset-${s.key}" aria-label="Reset ${esc(s.label)} to default"${changed(s) ? '' : ' disabled'}>Reset to default</button>
+          ${changed(s) ? `<button type="button" class="quiet" data-action="setting-reset" data-id="${s.key}" data-testid="reset-${s.key}" aria-label="Reset ${esc(s.label)} to default">Reset to default</button>` : ''}
         </div>` : ''}
     </li>`;
 
@@ -182,10 +187,6 @@
       </ul>
     </section>`;
 
-  const afterChange = () => {
-    App.state.assumptionsChanged = true;
-  };
-
   App.actions['admin-unlock'] = () => {
     App.drawer({
       title: 'Admin passcode',
@@ -212,14 +213,12 @@
         const error = s.check(v);
         if (error) return error;
         values[s.key] = Object.fromEntries(Object.keys(s.def).map((key) => [key, v[key]]));
-        if (changed(s)) afterChange();
       },
     });
   };
   App.actions['setting-reset'] = (el) => {
     const s = SETTINGS.find((item) => item.key === el.dataset.id);
     values[s.key] = { ...s.def };
-    afterChange();
     App.render();
     document.querySelector(`[data-testid="edit-${s.key}"]`)?.focus({ preventScroll: true });
   };

@@ -7,31 +7,36 @@
 
   // --- Facts shown with every result (RDY-05, RDY-07, RDY-02) ----------------
 
-  function facts(plan) {
-    const market = (key, label) => {
-      const data = plan.sample.markets[key];
-      const older = App.older(plan);
-      const text = data.moneyRunsShortInYear
-        ? `Runs short in ${data.moneyRunsShortInYear}, when ${esc(plan.people[older].name)} is ${data.agesThen[older]}`
-        : 'The money lasts the whole plan';
-      return `<div><dt>${label}</dt><dd data-testid="fact-${key}-market">${text}</dd></div>`;
-    };
-    const ages = App.agesIn(plan, plan.lastYear);
-    const chosen = plan.lastYear !== plan.sample.planLastYear;
-    return `
-      <dl class="facts" data-testid="facts">
-        ${market('average', 'Average market')}
-        ${market('poor', 'Poor market')}
-        <div><dt>The plan’s last year</dt>
-          <dd data-testid="fact-last-year">We plan to ${plan.lastYear}, when you’d be ${ages[0]} and ${ages[1]}
-            <button type="button" class="linkish" data-action="last-year-open" data-testid="change-last-year" aria-expanded="${!!App.ui.lastYear}">Change</button>
-            ${chosen ? '<small data-testid="fact-last-year-why">A year you chose.</small>' : ''}</dd></div>
-      </dl>
-      ${lastYearPanel(plan)}`;
+  /** RDY-07: one sentence when Ready, and otherwise what happens in an average and a poor market. */
+  function savingsFacts(plan) {
+    if (plan.sample.result === 'Ready') return `<p class="safe" data-testid="fact-savings">${App.SAFE}</p>`;
+    return ['average', 'poor'].map((key) => `<p data-testid="fact-${key}-market">${key === 'average' ? 'Average' : 'Poor'} market: ${App.marketSentence(plan, key)}</p>`).join('');
   }
 
-  // The 2062 figures are the example given for Alex and Sam; they are not in the sample data.
-  const EXAMPLE = { key: 'alex-sam', year: 2062, works: 83, longer: '4 in 10' };
+  /** RDY-02: the plan's last year, with a link to change it. A new household changes it in Our plan. */
+  function lastYearFact(plan) {
+    const household = App.plan();
+    const ages = App.agesIn(plan, plan.lastYear);
+    const chosen = plan.lastYear !== plan.sample.planLastYear;
+    const who = household.isNew ? `when ${App.names(plan).map(esc).join(' and ')} would be` : 'when you’d be';
+    return `
+      <p data-testid="fact-last-year">We plan to ${plan.lastYear}, ${who} ${ages[0]} and ${ages[1]}.
+        ${household.isNew
+          ? '<a href="#plan/about" data-testid="change-last-year">Change</a>'
+          : `<button type="button" class="linkish" data-action="last-year-open" data-testid="change-last-year" aria-expanded="${!!App.ui.lastYear}">Change</button>`}
+        ${chosen ? '<small data-testid="fact-last-year-why">A year you chose.</small>' : ''}</p>`;
+  }
+
+  const facts = (plan) => `
+    <div class="facts" data-testid="facts">
+      ${savingsFacts(plan)}
+      ${lastYearFact(plan)}
+      ${App.mustHaves(plan)}
+    </div>
+    ${lastYearPanel(plan)}`;
+
+  // The 2062 figure is the PRD's example for Alex and Sam (RDY-02): ages 92 and 90.
+  const EXAMPLE = { key: 'alex-sam', year: 2062, longer: '4 in 10' };
 
   function lastYearResult(plan, year) {
     const earliest = plan.startYear + 5;
@@ -40,10 +45,11 @@
     const ages = App.agesIn(plan, year);
     const line = `<p>In ${year} you would be ${ages[0]} and ${ages[1]}.</p>`;
     if (plan.source === EXAMPLE.key && year === EXAMPLE.year) {
-      return `${line}<p><strong data-testid="last-year-example">Works in ${EXAMPLE.works} of 100 simulated futures. About ${EXAMPLE.longer} couples your age would need their money to last longer.</strong></p>`;
+      return `${line}<p><strong data-testid="last-year-example">About ${EXAMPLE.longer} couples your age would need their money to last longer.</strong></p>
+        <p class="help">This mockup doesn’t recalculate the success rate.</p>`;
     }
     if (year === plan.sample.planLastYear) {
-      return `${line}<p>This is the app’s own year: works in ${plan.sample.worksInOf100} of 100.</p>`;
+      return `${line}<p>This is the app’s own year. Success rate ${plan.sample.worksInOf100}%.</p>`;
     }
     return `${line}<p class="help">This mockup doesn’t recalculate.</p>`;
   }
@@ -90,33 +96,33 @@
     plan.lastYear = year;
     plan.dirty = true;
   };
-  App.facts = facts;
 
   // --- Overview --------------------------------------------------------------
 
   App.screens.overview = () => {
-    const plan = App.plan();
+    const household = App.plan();
+    const plan = App.results(household);
     const { sample } = plan;
     const ready = sample.result === 'Ready';
-    let answer = `<span data-testid="answer-result">${sample.result}</span>: works in ${sample.worksInOf100} of 100 simulated futures.`;
+    let answer = `<span data-testid="answer-result">${sample.result}</span>. Success rate ${sample.worksInOf100}%.`;
     let under = '';
     if (ready) {
       const first = sample.phases[0];
       const amount = App.pick(first.couldPlanFor[plan.pattern]);
       answer = `You could plan for <span data-testid="answer-amount">${money(amount)}</span> ${App.per()} through ${first.lastYear}.`;
-      // The result is in the bar just above (NAV-04).
       under = `<p data-testid="answer-explained">Baseline and lifestyle together, in ${
-        App.state.dollars === 'today' ? 'today’s dollars.' : `${first.firstYear} dollars, rising with prices each year.`} Health costs, cars and care are paid on top.</p>`;
+        App.state.dollars === 'today' ? 'today’s dollars.' : `${first.firstYear} dollars, rising with prices each year.`} Health costs, goals and care are paid on top.</p>`;
     }
     const stocks = sample.ourPlan.savings.overallStockPercent;
     return `
+      ${App.resultsNote(household)}
       ${App.switches()}
-      <section class="answer ${ready ? 'ready' : 'close'}" data-testid="answer">
+      <section class="answer ${App.verdictClass(sample.result)}" data-testid="answer">
         <h1 data-testid="screen-title">${answer}</h1>
         ${under}
       </section>
-      ${App.firstLook(plan)}
       ${facts(plan)}
+      ${App.firstLook(household)}
       ${App.mainChartPanel(plan)}
       <div class="cards">
         <a class="card" href="#enjoy" data-testid="card-enjoy"><strong>What can we enjoy?</strong><span>${
@@ -127,11 +133,11 @@
         <a href="#quick-start/about" data-testid="try-quick-start">Try the first-time path (Quick start)</a></p>`;
   };
 
-  /** Today and the year the money runs short, for a chart of balances. */
+  /** Today and the year savings run out, for a chart of balances. */
   App.balanceMarks = (plan, market) => {
     const marks = [{ year: rowsOf(plan, market)[0].year, text: 'You are here', kind: 'now' }];
     const short = plan.sample.markets[market].moneyRunsShortInYear;
-    if (short) marks.push({ year: short, text: `Runs short ${short}`, kind: 'short' });
+    if (short) marks.push({ year: short, text: `Savings run out ${short}`, kind: 'short' });
     return marks;
   };
   App.bands = (plan) => plan.sample.phases.map((p, i) => ({ name: App.phaseName(plan, i), from: p.firstYear, to: p.lastYear }));
@@ -196,7 +202,7 @@
     const { mortgageMonthly, mortgageLastYear } = ours.homes;
     if (mortgageMonthly) items.push(`the mortgage (${money(mortgageMonthly)} a month to ${mortgageLastYear})`);
     if (rows[0].healthCost.today) items.push(`health costs (${money(rows[0].healthCost[dollars])} in ${rows[0].year})`);
-    for (const expense of ours.largeExpenses) {
+    for (const expense of ours.largeExpenses) { // goals, in the sample file's words
       const name = esc(expense.name.toLowerCase());
       items.push(dollars === 'today'
         ? `a ${money(expense.amount)} ${name} in ${App.list(expense.years)}`
@@ -210,16 +216,37 @@
     return `These amounts leave out ${list}. Your plan already pays for them.`;
   }
 
+  /** ENJ-01: with extra to spend, the screen opens as good news. */
+  function goodNews(plan) {
+    const first = plan.sample.phases[0];
+    const extra = first.extra?.[plan.pattern];
+    if (!extra?.yearlyToday) return '';
+    const after = plan.sample.usingAllTheExtra[plan.pattern];
+    return `
+      <section class="good-news" data-testid="good-news">
+        <h2>Good news: you have room for more.</h2>
+        <p class="more">Up to <strong data-testid="good-news-amount">${money(App.pick(extra))}</strong> more ${App.per()} for ${esc(App.phaseName(plan, 0))}.</p>
+        <p data-testid="good-news-effect">Using all of it takes your success rate from ${plan.sample.worksInOf100}% to about ${after.worksInOf100}%.</p>
+      </section>`;
+  }
+
   App.screens.enjoy = () => {
-    const plan = App.plan();
-    const ready = plan.sample.result === 'Ready';
-    const head = App.screenHead('What can we enjoy?', App.switches());
-    const changed = plan.dirty ? '<p class="note" data-testid="stale-note">These are the sample figures, before your changes.</p>' : '';
-    // The result itself is in the bar just above (NAV-04).
-    const top = `${head}${facts(plan)}${changed}`;
-    if (!ready) return `${top}${App.firstLook(plan)}`;
+    const household = App.plan();
+    const plan = App.results(household);
+    const { result, worksInOf100 } = plan.sample;
+    const ready = result === 'Ready';
+    // The result comes first and large, then the good news (section 9).
+    const top = `
+      ${App.resultsNote(household)}
+      ${App.screenHead('What can we enjoy?', App.switches())}
+      <section class="hero ${App.verdictClass(result)}" data-testid="enjoy-result">
+        <p class="verdict-line">${App.verdictMark(result)} <strong>${result}</strong> <span>Success rate ${worksInOf100}%</span></p>
+        ${facts(plan)}
+      </section>`;
+    if (!ready) return `${top}${App.firstLook(household)}`;
     return `
       ${top}
+      ${goodNews(plan)}
       <section class="panel" data-testid="phase-comparison">
         <h2>Your plan, and what you could plan for</h2>
         <p class="help" data-testid="amounts-explained">Baseline and lifestyle together, ${App.per()}, in ${App.state.dollars === 'today' ? 'today’s' : 'future'} dollars. Rounded estimates.</p>
@@ -234,10 +261,16 @@
         ${levels(plan)}
         <p class="left-out"><span data-testid="left-out">${leftOut(plan)}</span> <a href="#years/table" data-testid="enjoy-year-by-year">See year by year</a></p>
         <div class="actions">
-          <a class="button primary" href="#plan/spending" data-testid="use-the-extra">Use the extra in our plan</a>
+          <button type="button" class="primary" data-action="use-extra" data-testid="use-the-extra">Use the extra</button>
         </div>
       </section>
-      ${App.firstLook(plan)}`;
+      ${App.firstLook(household)}`;
+  };
+
+  // ENJ-11: What if? opens with the extra already added to lifestyle.
+  App.actions['use-extra'] = () => {
+    App.pendingExtra = App.state.household;
+    location.hash = '#whatif';
   };
 
   App.changes.pattern = (input) => {

@@ -8,17 +8,18 @@
 
   const DATA = window.SAMPLE_DATA.whatIfAlexAndSamRetireLater;
   const STOPS = DATA.map((entry) => entry.retirementYear);
-  const HAS_WHAT_IF = 'alex-sam';
+  const HAS_STOPS = 'alex-sam'; // the household with figures for other retirement years
 
-  /** Every input, in the three groups of CMP-02. Only the retirement year has sample results. */
+  /** Every input, in the three groups of CMP-02. */
   function inputs(plan) {
     const list = [];
     const add = (group, key, label, original, min, max, step, format, apply, more = {}) =>
       list.push({ group, key, label, original, min: Math.min(min, original), max: Math.max(max, original), step, format, apply, ...more });
     const year = (v) => String(v);
 
-    add('timing', 'retire', 'Retirement year', plan.retirementYear, STOPS[0], STOPS.at(-1), 1, year,
-      (v) => { plan.retirementYear = v; }, { works: true });
+    const stops = plan.source === HAS_STOPS;
+    add('timing', 'retire', 'Retirement year', plan.retirementYear, stops ? STOPS[0] : plan.startYear,
+      stops ? STOPS.at(-1) : plan.startYear + App.setting('workingYears'), 1, year, (v) => { plan.retirementYear = v; }, { stops });
     add('timing', 'lastYear', 'The plan’s last year', plan.lastYear, 2045, 2080, 1, year, (v) => { plan.lastYear = v; });
 
     // Spending is a small table, without sliders. A still-estimated phase follows the first (SET-04).
@@ -35,12 +36,20 @@
       }
     });
 
-    for (const e of plan.expenses) {
-      add('spending', `expense-${e.id}`, `${e.name}, each time`, e.amount, 40000, 100000, 1000, money, (v) => { e.amount = v; });
+    for (const goal of plan.goals.filter((g) => g.on)) {
+      add(`goal-${goal.id}`, `expense-${goal.id}`, `${goal.name}: amount each time`, goal.amount,
+        App.setting('goalMinimum'), Math.max(100000, goal.amount * 2), 1000, money, (v) => { goal.amount = v; });
+      add(`goal-${goal.id}`, `expense-first-${goal.id}`, `${goal.name}: first year`, goal.first,
+        plan.startYear, goal.every ? goal.last ?? plan.lastYear : plan.startYear + 30, 1, year, (v) => { goal.first = v; });
     }
-    add('spending', 'care', 'Years of long-term care', plan.care.on ? plan.care.years : 0, 0, 8, 1, (v) => (v ? `${v} years` : 'None'),
-      (v) => { plan.care.on = v > 0; if (v) plan.care.years = v; });
-    add('spending', 'legacy', 'What you leave behind', plan.legacy.amount, 0, 1000000, 25000, money, (v) => { plan.legacy.amount = v; });
+    const younger = 1 - App.older(plan);
+    plan.people.forEach((person, i) => {
+      const care = plan.care[i];
+      add('care', i === younger ? 'care' : 'care-other', `${person.name}’s long-term care`, care.on ? care.years : 0, 0, 8, 1,
+        (v) => (v ? `${v} ${v === 1 ? 'year' : 'years'} from ${care.age}` : 'None'),
+        (v) => { care.on = v > 0; if (v) care.years = v; }, { person: i, age: care.age });
+    });
+    add('legacy', 'legacy', 'What you leave behind', plan.legacy.amount, 0, 1000000, 25000, money, (v) => { plan.legacy.amount = v; });
 
     add('income', 'mix', 'Overall investment mix', App.overallMix(plan).stocks, 30, 80, 5, (v) => `${v}% stocks`,
       (v) => {
@@ -54,7 +63,12 @@
     if (home) {
       const none = plan.startYear - 1;
       add('income', 'sale', 'Home sale', home.saleYear ?? none, none, 2055, 1, (v) => (v === none ? 'No sale' : String(v)),
-        (v) => { home.saleYear = v === none ? null : v; });
+        (v) => { home.saleYear = v === none ? null : v; }, { none, home });
+      // Asked only when a sale is planned and there is a mortgage (SET-11).
+      list.push({
+        group: 'income', key: 'loan', label: 'Loan balance today', typed: true, original: home.loanBalance, home,
+        format: (v) => (v === null ? '—' : money(v)), apply: (v) => { home.loanBalance = v; },
+      });
     }
     return list;
   }
@@ -65,22 +79,65 @@
   const adjustedValue = (input) =>
     overrides()[input.key] ?? held()[input.key] ?? (input.follows ? overrides()[input.follows] : undefined) ?? input.original;
   const isChanged = (input) => adjustedValue(input) !== input.original;
-  const originalEntry = (plan) => DATA.find((e) => e.retirementYear === plan.retirementYear) ?? DATA[0];
-  const adjustedEntry = (plan) => {
-    const year = overrides().retire;
-    return year === undefined ? originalEntry(plan) : DATA.find((e) => e.retirementYear === year);
+  const valueOf = (list, key) => {
+    const input = list.find((i) => i.key === key);
+    return input && adjustedValue(input);
   };
 
+  // --- What if?: the results, all read from the sample file ----------------------
+
+  const older = (plan) => App.older(plan);
+
+  /** The household's own sample figures. */
+  function originalResults(plan) {
+    const { sample } = plan;
+    const out = (key) => {
+      const market = sample.markets[key];
+      return market.moneyRunsShortInYear ? { year: market.moneyRunsShortInYear, ages: market.agesThen } : null;
+    };
+    const balances = (key) => sample.markets[key].rows.map((row) => row.totalBalance.today);
+    return {
+      retirementYear: sample.markets.average.rows[0].year, result: sample.result, rate: sample.worksInOf100,
+      average: out('average'), poor: out('poor'),
+      extra: sample.result === 'Ready' ? sample.phases[0].extra[plan.pattern].yearlyToday : 0,
+      balances: { average: balances('average'), poor: balances('poor') },
+    };
+  }
+
+  /** One entry of the file, for another retirement year or for using all the extra. */
+  function entryResults(plan, entry, retirementYear) {
+    const rows = plan.sample.markets.average.rows;
+    // The file gives no run-out year for the average market, so it is read off the balances.
+    const empty = entry.averageBalanceTodayByYear.indexOf(0);
+    return {
+      retirementYear, result: entry.result, rate: entry.worksInOf100,
+      average: empty < 0 ? null : { year: rows[empty].year, ages: rows[empty].ages },
+      poor: entry.poorMarketRunsShortInYear ? { year: entry.poorMarketRunsShortInYear, ages: entry.poorMarketAgesThen } : null,
+      extra: entry.extraPerYearInFirstPhase,
+      balances: { average: entry.averageBalanceTodayByYear, poor: entry.poorBalanceTodayByYear },
+    };
+  }
+
+  function adjustedResults(plan) {
+    const original = originalResults(plan);
+    if (App.ui.whatIfUsed) return entryResults(plan, plan.sample.usingAllTheExtra[App.ui.whatIfUsed], original.retirementYear);
+    const year = overrides().retire;
+    if (plan.source !== HAS_STOPS || year === undefined || year === original.retirementYear) return original;
+    return entryResults(plan, DATA.find((e) => e.retirementYear === year), year);
+  }
+
   function keyNumbers(plan) {
-    const a = originalEntry(plan);
-    const b = adjustedEntry(plan);
-    const poor = (e) => (e.poorMarketRunsShortInYear ? `Runs short in ${e.poorMarketRunsShortInYear}` : 'Lasts the whole plan');
+    const a = originalResults(plan);
+    const b = adjustedResults(plan);
+    const market = (out) => (out ? `Savings run out at about ${out.ages[older(plan)]}` : 'Savings last the whole plan');
     const rows = [
       ['result', 'Result', a.result, b.result],
-      ['works', 'Works in, of 100', a.worksInOf100, b.worksInOf100],
-      ['poor', 'Poor market', poor(a), poor(b)],
-      ['extra', 'Extra a year, first phase', money(a.extraPerYearInFirstPhase), money(b.extraPerYearInFirstPhase)],
+      ['works', 'Success rate', `${a.rate}%`, `${b.rate}%`],
+      ['average', 'Average market', market(a.average), market(b.average)],
+      ['poor', 'Poor market', market(a.poor), market(b.poor)],
+      ['extra', 'Extra a year, first phase', money(a.extra), money(b.extra)],
     ];
+    const runsOut = [a, b].some((r) => r.average || r.poor);
     return `
       <table class="compare" data-testid="key-numbers">
         <thead><tr><td></td><th scope="col">Original</th><th scope="col">Adjusted</th></tr></thead>
@@ -91,14 +148,17 @@
             <td data-testid="compare-${key}-adjusted">${after}</td>
           </tr>`).join('')}
         </tbody>
-      </table>`;
+      </table>
+      ${runsOut ? `<p class="help" data-testid="compare-plan-age">The plan goes to ${plan.sample.agesInLastYear[older(plan)]}.</p>` : ''}`;
   }
 
-  const unsupported = (list) => list.filter((input) => !input.works && isChanged(input));
+  /** Changes the results don't reflect. */
+  const unsupported = (list) => list.filter((input) =>
+    !(input.stops && input.key === 'retire') && adjustedValue(input) !== (App.ui.whatIfExpected?.[input.key] ?? input.original));
 
   /** One short line, so that the results keep their height while they stay in view. */
   const whatIfNote = (list) => (unsupported(list).length
-    ? '<p class="note" data-testid="whatif-note">Not recalculated: only the retirement year changes these.</p>'
+    ? '<p class="note" data-testid="whatif-note">Not recalculated in this mockup.</p>'
     : '');
 
   // --- What if?: the spending table ---------------------------------------------
@@ -118,6 +178,7 @@
 
   function spendingInputs(plan, list) {
     return App.spendTable({
+      plan,
       spans: timed(plan),
       prefix: 'whatif-',
       changed: (s) => inTable(list, s.phase).some(isChanged),
@@ -133,7 +194,7 @@
   }
 
   App.changes['whatif-spend'] = (box) => {
-    const plan = App.plan();
+    const plan = App.results();
     const list = inputs(plan);
     const input = list.find((i) => i.key === box.dataset.key);
     const typed = App.readAmount(box.value);
@@ -161,7 +222,7 @@
   function refreshTable(plan, list) {
     const table = document.querySelector('[data-testid="whatif-spending-table"]');
     timed(plan).forEach((s, i) => {
-      table.querySelector(`[data-testid="whatif-spend-head-${i + 1}"] small`).textContent = App.phaseYears(s);
+      table.querySelector(`[data-testid="whatif-spend-head-${i + 1}"] small`).innerHTML = App.phaseYears(plan, s);
       table.querySelector(`[data-total="${i}"]`).innerHTML = tableTotal(list, s.phase);
       document.querySelector(`[data-testid="whatif-spend-phase-${i + 1}"]`).classList.toggle('has-change', inTable(list, s.phase).some(isChanged));
     });
@@ -179,35 +240,90 @@
   const line = (input) => {
     const value = adjustedValue(input);
     const changed = isChanged(input);
-    // The retirement slider moves through the years that have sample figures.
-    const range = input.key === 'retire'
-      ? `min="0" max="${STOPS.length - 1}" step="1" value="${Math.max(0, STOPS.indexOf(value))}"`
-      : `min="${input.min}" max="${input.max}" step="${input.step}" value="${value}"`;
+    let control;
+    if (input.typed) {
+      control = `<span class="money-box">$<input type="text" inputmode="numeric" class="money" data-change="whatif-loan" data-testid="adjust-${input.key}-input"
+        aria-label="Adjusted ${esc(input.label)}" value="${value === null ? '' : value.toLocaleString('en-US')}"></span>`;
+    } else {
+      // The retirement slider moves through the years that have sample figures.
+      const range = input.stops && input.key === 'retire'
+        ? `min="0" max="${STOPS.length - 1}" step="1" value="${Math.max(0, STOPS.indexOf(value))}"`
+        : `min="${input.min}" max="${input.max}" step="${input.step}" value="${value}"`;
+      control = `<input type="range" ${range} data-input="whatif" data-key="${input.key}" data-testid="adjust-${input.key}-slider" aria-label="Adjusted ${esc(input.label)}" aria-valuetext="${input.format(value)}">`;
+    }
     return `
       <li class="adjust${changed ? ' changed' : ''}" data-line="${input.key}" data-testid="adjust-${input.key}">
         <span class="label">${esc(input.label)}<span class="tag"${changed ? '' : ' hidden'} data-changed>changed</span></span>
         <span class="original" data-testid="adjust-${input.key}-original"><small>Original</small>${input.format(input.original)}</span>
         <span class="adjusted" data-testid="adjust-${input.key}-adjusted"><small>Adjusted</small><b>${input.format(value)}</b></span>
-        <input type="range" ${range} data-input="whatif" data-key="${input.key}" data-testid="adjust-${input.key}-slider" aria-label="Adjusted ${esc(input.label)}" aria-valuetext="${input.format(value)}">
-        ${input.key === 'retire' ? `<span class="stops" aria-hidden="true">${STOPS.map((y) => `<i>${y}</i>`).join('')}</span>` : ''}
+        ${control}
+        ${input.stops && input.key === 'retire' ? `<span class="stops" aria-hidden="true">${STOPS.map((y) => `<i>${y}</i>`).join('')}</span>` : ''}
       </li>`;
   };
 
-  App.screens.whatif = () => {
-    const plan = App.plan();
-    if (plan.source !== HAS_WHAT_IF) {
-      const other = App.openable().find((h) => h.source === HAS_WHAT_IF);
-      return `${App.screenHead('What if?')}
-        <section class="panel" data-testid="whatif-unavailable">
-          <p>What if? has sample figures for Alex and Sam only.</p>
-          ${other
-            ? `<button type="button" class="primary" data-action="household-switch" data-value="${other.key}" data-testid="whatif-switch">Switch to ${esc(other.name)}</button>`
-            : '<p><a href="#households" data-testid="whatif-households">Load the samples</a> to see it.</p>'}
-        </section>`;
+  /** The lines of text under some inputs, redrawn as they change. */
+  function underText(plan, list, key) {
+    const [kind, id] = key.split(':');
+    if (kind === 'goal') {
+      const goal = plan.goals.find((g) => g.id === id);
+      return esc(App.goalSchedule(goal, valueOf(list, `expense-first-${id}`)));
     }
+    if (kind === 'care') {
+      const input = list.find((i) => i.key === id);
+      const late = adjustedValue(input) && plan.people[input.person].born + input.age > valueOf(list, 'lastYear');
+      return late ? '<p class="note" data-testid="whatif-care-not-counted">This starts after the plan’s last year, so it isn’t counted.</p>' : '';
+    }
+    // The cash a tried sale would bring (CAL-37).
+    const sale = list.find((i) => i.key === 'sale');
+    const year = adjustedValue(sale);
+    if (year === sale.none) return '';
+    const home = { ...sale.home, saleYear: year, loanBalance: valueOf(list, 'loan') };
+    const estimate = App.homeSale(plan, home);
+    if (!estimate) return '<p class="note" data-testid="adjust-sale-estimate">Type the loan balance today to see the cash the sale brings.</p>';
+    return `<p class="note" data-testid="adjust-sale-estimate">Cash from the sale: ${App.saleText(estimate)}. A rough, cautious estimate. Tax isn’t included.</p>`;
+  }
+  const under = (plan, list, key) => `<div class="under" data-under="${key}">${underText(plan, list, key)}</div>`;
+
+  /** The loan is asked for only while a sale is chosen and the mortgage is still running. */
+  function loanNeeded(list) {
+    const sale = list.find((i) => i.key === 'sale');
+    if (!sale) return false;
+    const year = adjustedValue(sale);
+    return year !== sale.none && sale.home.payment > 0 && year <= sale.home.lastYear;
+  }
+
+  function refreshUnder(plan, list) {
+    for (const node of document.querySelectorAll('[data-under]')) node.innerHTML = underText(plan, list, node.dataset.under);
+    const loan = document.querySelector('[data-line="loan"]');
+    if (loan) loan.hidden = !loanNeeded(list);
+  }
+
+  /** Lifestyle in each phase with all the extra in it, from the file (ENJ-11). */
+  function useTheExtra(plan) {
+    const byPhase = plan.sample.usingAllTheExtra[plan.pattern].lifestyleYearlyByPhase;
+    const amounts = Object.fromEntries(plan.phases.filter((p) => p.from !== undefined).map((p) => [`lifestyle-${p.id}`, byPhase[p.from]]));
+    App.ui.whatIf = { ...amounts };
+    App.ui.whatIfExpected = amounts;
+    App.ui.whatIfHeld = {};
+    App.ui.whatIfUsed = plan.pattern;
+  }
+
+  App.screens.whatif = () => {
+    const household = App.plan();
+    const plan = App.results(household);
+    if (App.pendingExtra === App.state.household && plan.sample.usingAllTheExtra) useTheExtra(plan);
+    App.pendingExtra = null;
     const list = inputs(plan);
+    const market = (App.ui.whatIfMarket ??= 'average');
     const lines = (group) => `<ul class="adjust-list">${list.filter((i) => i.group === group).map(line).join('')}</ul>`;
+    const hint = App.ui.whatIfUsed
+      ? '<p class="note" data-testid="whatif-used-note">The extra is added to lifestyle in each phase. Change any amount, then keep it, save a copy or discard it.</p>'
+      : `<p class="help">${plan.source === HAS_STOPS
+        ? 'In this mockup, only the retirement year changes the results.'
+        : 'In this mockup, the results change only with “Use the extra” on What can we enjoy?'}</p>`;
+    const sampleYear = originalResults(plan).retirementYear;
     return `
+      ${App.resultsNote(household)}
       ${App.screenHead('What if?', App.switches({ monthlyOff: true, futureOff: true, note: 'These sample figures are yearly, in today’s dollars.' }))}
       <div class="whatif-top" data-pinned data-testid="whatif-top">
         <section class="panel whatif-results" data-pinned data-testid="whatif-results">
@@ -216,15 +332,18 @@
         </section>
         <section class="panel whatif-chart" data-testid="whatif-chart-panel">
           <h2>Savings over time, both plans</h2>
-          ${App.legend([['Original', '#8b999d'], ['Adjusted', 'var(--average)', 'dashed']])}
+          <div class="chart-head">
+            ${App.segment('whatif-market', 'Market in the chart', [['average', 'Average'], ['poor', 'Poor']], market)}
+            ${App.legend([['Original', '#8b999d'], ['Adjusted', 'var(--average)', 'dashed']])}
+          </div>
           <div class="chart" data-chart="whatif" data-testid="whatif-chart"></div>
-          <p class="help">Average market, today’s dollars.${plan.dirty ? ' These are the sample figures, before your changes.' : ''}</p>
-          ${STOPS.includes(plan.retirementYear) ? '' : `<p class="note" data-testid="whatif-no-sample">There are no sample figures for retiring in ${plan.retirementYear}, so “Original” shows ${STOPS[0]}.</p>`}
+          <p class="help" data-testid="whatif-chart-note">${market === 'poor' ? 'Poor' : 'Average'} market, today’s dollars.</p>
+          ${plan.retirementYear === sampleYear ? '' : `<p class="note" data-testid="whatif-no-sample">“Original” shows the sample results, retiring in ${sampleYear}.</p>`}
         </section>
       </div>
       <section class="panel adjustments" data-testid="adjustments">
         <h2>Change an input</h2>
-        <p class="help">Only the retirement year works in this mockup.</p>
+        ${hint}
         <div data-testid="group-timing">
           <h3>Timing</h3>
           ${lines('timing')}
@@ -232,11 +351,19 @@
         <div data-testid="group-spending">
           <h3>Spending</h3>
           ${spendingInputs(plan, list)}
-          ${lines('spending')}
+          ${plan.goals.filter((g) => g.on).map((goal, i) => `
+            <p class="goal-head" data-testid="whatif-goal-${i + 1}"><strong>${esc(goal.name)}</strong> <span data-under="goal:${goal.id}">${underText(plan, list, `goal:${goal.id}`)}</span></p>
+            ${lines(`goal-${goal.id}`)}`).join('')}
+          <p class="goal-head"><strong>Long-term care</strong></p>
+          <ul class="adjust-list">${list.filter((i) => i.group === 'care').map((input) => `${line(input)}<li class="under-line">${under(plan, list, `care:${input.key}`)}</li>`).join('')}</ul>
+          <p class="goal-head"><strong>Legacy</strong></p>
+          ${lines('legacy')}
         </div>
         <div data-testid="group-income">
           <h3>Savings and income</h3>
-          ${lines('income')}
+          <ul class="adjust-list">${list.filter((i) => i.group === 'income').map((input) =>
+            (input.key === 'loan' ? line(input).replace('<li ', `<li ${loanNeeded(list) ? '' : 'hidden '}`) : line(input))).join('')}</ul>
+          ${list.some((i) => i.key === 'sale') ? under(plan, list, 'sale') : ''}
         </div>
         <div class="actions">
           <button type="button" class="primary" data-action="whatif-keep" data-testid="whatif-keep">Keep</button>
@@ -247,49 +374,78 @@
       </section>`;
   };
 
+  App.actions['whatif-market'] = (el) => {
+    App.ui.whatIfMarket = el.dataset.value;
+    App.render();
+  };
+
   App.charts.whatif = (box) => {
-    const plan = App.plan();
+    const plan = App.results();
     const rows = plan.sample.markets.average.rows;
-    const before = originalEntry(plan);
-    const after = adjustedEntry(plan);
+    const market = App.ui.whatIfMarket ?? 'average';
+    const before = originalResults(plan);
+    const after = adjustedResults(plan);
     const marks = [{ year: before.retirementYear, text: `Retire ${before.retirementYear}`, kind: 'now' }];
-    if (after !== before) marks.push({ year: after.retirementYear, text: `Adjusted ${after.retirementYear}`, kind: 'now' });
+    if (after.retirementYear !== before.retirementYear) marks.push({ year: after.retirementYear, text: `Adjusted ${after.retirementYear}`, kind: 'now' });
+    for (const year of new Set([before[market]?.year, after[market]?.year])) {
+      if (year) marks.push({ year, text: `Savings run out ${year}`, kind: 'short' });
+    }
     App.drawChart(box, {
       testid: 'whatif-chart',
       // Short, so that the retirement year is in view without scrolling.
-      height: window.innerWidth < 640 ? 140 : 165,
-      label: `Savings by year in an average market, retiring in ${before.retirementYear} and in ${after.retirementYear}.`,
+      height: window.innerWidth < 640 ? 150 : 175,
+      label: `Savings by year in ${market === 'poor' ? 'a poor' : 'an average'} market, original and adjusted.`,
       ...App.yearAxis(rows),
       bands: App.bands(plan),
       marks,
       series: [
-        { name: `Original, ${before.retirementYear}`, color: '#8b999d', values: before.averageBalanceTodayByYear, width: 3.5 },
-        { name: `Adjusted, ${after.retirementYear}`, color: '#257de0', values: after.averageBalanceTodayByYear, dash: '7 4' },
+        { name: 'Original', color: '#8b999d', values: before.balances[market], width: 3.5 },
+        { name: 'Adjusted', color: '#257de0', values: after.balances[market], dash: '7 4' },
       ],
     });
   };
 
-  App.inputs.whatif = (slider) => {
-    const plan = App.plan();
-    const list = inputs(plan);
-    const input = list.find((i) => i.key === slider.dataset.key);
-    const value = input.key === 'retire' ? STOPS[Number(slider.value)] : Number(slider.value);
-    if (value === input.original) delete overrides()[input.key];
-    else overrides()[input.key] = value;
-    const row = slider.closest('[data-line]');
-    row.classList.toggle('changed', value !== input.original);
-    row.querySelector('[data-changed]').hidden = value === input.original;
+  /** Redraws what depends on an input, without rebuilding the control being used. */
+  function afterInput(plan, list, row, input) {
+    const value = adjustedValue(input);
+    row.classList.toggle('changed', isChanged(input));
+    row.querySelector('[data-changed]').hidden = !isChanged(input);
     row.querySelector('.adjusted b').textContent = input.format(value);
-    slider.setAttribute('aria-valuetext', input.format(value));
     document.getElementById('key-numbers').innerHTML = keyNumbers(plan);
     // Retiring later or ending earlier moves the years at the head of the table.
     refreshTable(plan, list);
-    if (input.works) App.redraw();
+    refreshUnder(plan, list);
+    App.redraw();
+  }
+
+  App.inputs.whatif = (slider) => {
+    const plan = App.results();
+    const list = inputs(plan);
+    const input = list.find((i) => i.key === slider.dataset.key);
+    const value = input.stops && input.key === 'retire' ? STOPS[Number(slider.value)] : Number(slider.value);
+    if (value === input.original) delete overrides()[input.key];
+    else overrides()[input.key] = value;
+    slider.setAttribute('aria-valuetext', input.format(value));
+    afterInput(plan, list, slider.closest('[data-line]'), input);
+  };
+
+  App.changes['whatif-loan'] = (box) => {
+    const plan = App.results();
+    const list = inputs(plan);
+    const input = list.find((i) => i.key === 'loan');
+    const typed = App.readAmount(box.value);
+    if (typed === null || Number.isNaN(typed) || typed === input.original) delete overrides().loan;
+    else overrides().loan = typed;
+    const value = adjustedValue(input);
+    box.value = value === null ? '' : value.toLocaleString('en-US');
+    afterInput(plan, list, box.closest('[data-line]'), input);
   };
 
   const discard = () => {
     App.ui.whatIf = {};
     App.ui.whatIfHeld = {};
+    App.ui.whatIfExpected = null;
+    App.ui.whatIfUsed = null;
     App.render();
   };
   App.actions['whatif-discard'] = () => {
@@ -300,14 +456,17 @@
     App.toast(`Saved as “${App.plan().name}, copy.” This mockup doesn’t store it.`);
   };
   App.actions['whatif-keep'] = () => {
-    const plan = App.plan();
-    const changed = inputs(plan).filter(isChanged).map((input) => [input, adjustedValue(input), input.key in overrides()]);
+    const household = App.plan();
+    const list = inputs(App.results(household));
+    const changed = list.filter(isChanged).map((input) => [input.key, adjustedValue(input), input.key in overrides()]);
     if (!changed.length) {
       App.toast('Nothing has changed.');
       return;
     }
-    for (const [input, value, typed] of changed) input.apply(value, typed);
-    plan.dirty = true;
+    // Into this household's own entries, which for a new household aren't the ones shown.
+    const own = inputs(household);
+    for (const [key, value, typed] of changed) own.find((input) => input.key === key)?.apply(value, typed);
+    household.dirty = true;
     discard();
     App.toast('Kept. These changes are now in Our plan.');
   };
@@ -319,57 +478,68 @@
   const summary = (plan) => {
     const short = plan.sample.markets[App.state.market].moneyRunsShortInYear;
     return `<p class="market-summary" data-testid="market-summary">${App.marketName()} market: ${
-      short ? `<strong class="bad-text">the money runs short in ${short}.</strong>` : 'the money lasts the whole plan.'}${plan.dirty ? ' Sample figures, before your changes.' : ''}</p>`;
+      short ? `<strong class="bad-text">savings run out in ${short}.</strong>` : 'savings last the whole plan.'}</p>`;
   };
 
   function head(view) {
-    const plan = App.plan();
+    const plan = App.results();
     // The main chart is yearly. Only the label on a Ready couple's extra follows Monthly.
     const switches = view === 'charts' && plan.sample.result === 'Ready'
       ? { note: 'The chart is yearly. Monthly or yearly changes the extra label.' }
       : { monthlyOff: true, note: 'The sample has yearly figures only.' };
     return `
+      ${App.resultsNote()}
       ${App.screenHead('Year by year', App.switches(switches))}
       <div class="switch-row">
         <nav class="tabs" aria-label="View">
           <a href="#years/table" data-testid="view-table"${view === 'table' ? ' aria-current="page"' : ''}>Table</a>
           <a href="#years/charts" data-testid="view-charts"${view === 'charts' ? ' aria-current="page"' : ''}>Charts</a>
         </nav>
-        ${view === 'table' ? App.marketSwitch() : ''}
+        ${view === 'table' ? App.marketSwitch(plan) : ''}
       </div>
       ${view === 'table' ? summary(plan) : ''}`;
   }
 
+  /** The columns of section 9, in order. Every figure is read from the file, so each row adds up (CAL-38). */
   function table(plan) {
     const rows = rowsFor(plan);
     const d = App.state.dollars;
     const short = plan.sample.markets[App.state.market].moneyRunsShortInYear;
-    const money$ = (key) => (row) => row[key][d];
+    const read = (key) => (row) => row[key][d];
+    const used = (key) => rows.some((row) => row.withdrawalsBySource[key][d] > 0);
+    const TYPES = Object.entries(App.TAX_TYPES);
+    const lower = (label) => (label === 'Roth' || label === 'HSA' ? label : label.toLowerCase());
     const groups = [
       ['Money in', 'in', [
-        ['social-security', 'Social Security', money$('socialSecurity')],
-        ['withdrawals', 'From savings', money$('totalWithdrawals')],
+        // The sample has no other money in. A source the plan never has is left out.
+        ['social-security', 'Social Security', read('socialSecurity')],
+        ['money-in', 'Total', read('totalMoneyIn')],
       ]],
       ['Money out', 'out', [
-        ['baseline', 'Baseline, with mortgage and care', money$('baselineSpending')],
-        ['lifestyle', 'Lifestyle', money$('lifestyleSpending')],
-        ['health', 'Health', money$('healthCost')],
-        ['large', 'Large expenses', money$('largeExpenses')],
-        ['added', 'Added to savings', money$('moneyAddedBack')],
+        ['baseline', 'Baseline, with mortgage and care', read('baselineSpending')],
+        ['lifestyle', 'Lifestyle', read('lifestyleSpending')],
+        ['health', 'Health', read('healthCost')],
+        ['large', 'Goals', read('largeExpenses')], // goals, in the sample file's words
+        ['money-out', 'Total', read('totalMoneyOut')],
       ]],
-      ['Savings at year end', 'save', [
-        ...Object.entries(App.TAX_TYPES).map(([key, label]) => [key, label, (row) => row.balances[key][d]]),
-        ['total', 'Total', money$('totalBalance')],
+      ['Net cash flow', 'net', [
+        ['net', 'Money in minus money out', read('netCashFlow')],
+        ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Not covered', read('shortfall')]] : []),
       ]],
+      ['Savings', 'save', [
+        ['start', 'Start of year', read('startBalance')],
+        ['savings-net', 'Net cash flow', read('netCashFlow')],
+        ['growth', d === 'today' ? 'Growth, after inflation' : 'Growth', read('growth')],
+        ['total', 'End of year', read('totalBalance')],
+        ...TYPES.map(([key, label]) => [key, label, (row) => row.balances[key][d]]),
+      ]],
+      ['Details: withdrawals', 'details', TYPES.filter(([key]) => used(key))
+        .map(([key, label]) => [`from-${key}`, `From ${lower(label)}`, (row) => row.withdrawalsBySource[key][d]])],
     ];
-    const hasShortfall = rows.some((row) => row.shortfall[d] > 0);
-    if (hasShortfall) groups.push(['', 'gap', [['shortfall', 'Shortfall', money$('shortfall')]]]);
-    groups.push(['', 'ret', [['return', 'Market return', (row) => row.marketReturnPercent]]]);
     const columns = groups.flatMap(([, group, list]) => list.map((column, i) => ({ group, first: i === 0, key: column[0], label: column[1], get: column[2] })));
     const cell = (row, c) => {
       const value = c.get(row);
-      const text = c.key === 'return' ? `${value}%` : value === 0 ? '' : money(value);
-      return `<td class="${c.first ? 'first' : ''}" data-testid="cell-${row.year}-${c.key}">${text}</td>`;
+      return `<td class="${c.first ? 'first' : ''}" data-testid="cell-${row.year}-${c.key}">${value === 0 ? '' : money(value)}</td>`;
     };
     let phase = null;
     const body = rows.map((row) => {
@@ -382,16 +552,16 @@
       }
       const isShort = row.shortfall[d] > 0;
       return `${band}<tr class="${isShort ? 'short' : ''}${row.year === short ? ' first-short' : ''}" data-testid="row-${row.year}">
-        <th scope="row">${row.year}<small>${row.ages[0]} and ${row.ages[1]}</small>${row.year === short ? '<span class="flag" data-testid="runs-short-flag">▲ Runs short</span>' : ''}</th>
+        <th scope="row">${row.year}<small>${row.ages[0]} and ${row.ages[1]}</small>${row.year === short ? '<span class="flag" data-testid="runs-short-flag">▲ Savings run out</span>' : ''}</th>
         ${columns.map((c) => cell(row, c)).join('')}</tr>`;
     });
     return `
-      <p class="help">${d === 'today' ? 'Today’s dollars' : 'Future dollars'}, before tax. A blank cell means $0. Scroll sideways for more; year and ages stay put.</p>
+      <p class="help">${d === 'today' ? 'Today’s dollars' : 'Future dollars'}, before tax. A blank cell means $0. Each row adds up: start of year, net cash flow, any amount not covered and growth make the end of year. Scroll sideways for more; year and ages stay put.</p>
       <div class="table-wrap" data-testid="table-wrap" tabindex="0">
         <table class="yearly" data-testid="yearly-table">
           <thead>
             <tr class="groups"><th rowspan="2" scope="col">Year<small>${App.names(plan).map(esc).join(' and ')}</small></th>${groups.map(([label, group, list]) => `
-              <th colspan="${list.length}" class="first group-${group}" data-testid="group-${group}">${label ? `<span>${label}</span>` : ''}</th>`).join('')}</tr>
+              <th colspan="${list.length}" class="first group-${group}" data-testid="group-${group}"><span>${label}</span></th>`).join('')}</tr>
             <tr>${columns.map((c) => `<th scope="col" class="${c.first ? 'first' : ''}" data-testid="column-${c.key}">${c.label}</th>`).join('')}</tr>
           </thead>
           <tbody>${body.join('')}</tbody>
@@ -416,11 +586,11 @@
 
   App.screens.years = () => {
     const view = App.route().sub === 'charts' ? 'charts' : 'table';
-    return head(view) + (view === 'charts' ? charts(App.plan()) : table(App.plan()));
+    return head(view) + (view === 'charts' ? charts(App.results()) : table(App.results()));
   };
 
   App.charts.tax = (box) => {
-    const plan = App.plan();
+    const plan = App.results();
     const rows = rowsFor(plan);
     const stack = Object.entries(App.TAX_TYPES)
       .map(([key, name]) => ({ name, color: App.TAX_COLORS[key], values: rows.map((r) => r.balances[key][App.state.dollars]) }))

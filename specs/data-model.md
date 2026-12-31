@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.18, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.19, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -35,7 +35,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 |---|---|---|---|---|---|
 | `id` | id | | created by the app | 1 | Section 10 |
 | `version` | integer | 1 or more. Version of the saved format, used for upgrades | 1 | 1 | Section 11 |
-| `name` | text | A nickname | filled in by quick start, otherwise required | 1 | SET-18, SEC-03, SEC-05 |
+| `name` | text | A nickname | asked by quick start, which fills in “Our household”; otherwise required | 1 | SET-18, SEC-03, SEC-05 |
 | `sample` | choice | `alexAndSam`, `jordanAndLee`, `morganAndCasey`. Empty for the couple’s own households. Kept when renamed, empty on a duplicate | empty | 1 | Section 9 (samples are marked), SET-16, ADM-04; the field is Added |
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
@@ -45,14 +45,14 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
 | `homeCountsTowardLegacy` | boolean | Main home only: the one still owned at the end of the plan | false | 1 | SET-14; the end rule is Added |
 | `phases` | list | 1 to 6 Phase records, in date order | the suggested phases in Assumptions | 1 | SET-06 |
-| `pattern` | choice | `funAndComfort`, `funFirst`, `even`, `custom` | `funAndComfort` | 1 | ENJ-02 |
+| `pattern` | choice | `funAndComfort`, `funFirst`, `even` | `funAndComfort` | 1 | ENJ-02, section 10 |
 | `chosenLastYear` | year | The last year of the plan, if the couple chose one. When chosen, at least `minimumHorizonYears` after `startYear`, and at most 99 after it | none. Empty means the app works it out | 1 | RDY-02, CAL-22; upper limit Added, from CAL-20 |
 | `people` | list | Exactly 2 Person records | required | 1 | SET-01 |
 | `accounts` | list | Account records | empty | 1 | SET-02 |
-| `largeExpenses` | list | LargeExpense records | empty | 1 | SET-20 |
+| `goals` | list | Goal records | empty | 1 | SET-20 |
 | `income` | list | Income records | empty | 1 | SET-08, SET-09 |
 | `homes` | list | Home records. At most 2 owned in any year, not counting a home from its sale year on. Only one main home can have no `saleYear` | empty | 1 | SET-11, section 10; sale year and main home rules Added |
-| `longTermCare` | record | One LongTermCare record | see LongTermCare | 1 | SET-13 |
+| `longTermCare` | list | Exactly 2 LongTermCare records, one for each person | see LongTermCare | 1 | SET-13, section 10 |
 | `rothPlan` | record | One RothPlan record | none | 2 | CAL-15 |
 | `incomeFloor` | record | One IncomeFloor record | none | Add-on | FLR-01 |
 | `estimatedFields` | list | Paths of fields still using a default or a copied amount that the couple hasn't confirmed. Names are never listed. List records are identified by their `id`, such as `people[p1].claimingAge` for the person whose id is `p1`, or `phases[f2].yearlyLifestyle` for the phase whose id is `f2` | set by the app | 1 | SET-04, SET-18, section 10; format Added |
@@ -68,15 +68,14 @@ A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The 
 | `id` | id | | created by the app | 1 | Added |
 | `name` | text | | the suggested name, otherwise required | 1 | SET-06 |
 | `lastYear` | year | Later than the phase before. Empty for the last phase only | suggested phases: the older person's `birthYear` + `lastAge` | 1 | SET-06 |
-| `yearlyBaseline` | money | Without mortgage, health, care or large expenses | first phase: required. See the rules below for the others | 1 | SET-04 |
+| `yearlyBaseline` | money | Without mortgage, health, care or goals | first phase: required. See the rules below for the others | 1 | SET-04 |
 | `yearlyLifestyle` | money | | first phase: required. See the rules below for the others | 1 | SET-04 |
-| `shareOfExtra` | percent | 0 to 100 | from the household's `pattern` | 1 | ENJ-02, CAL-23 |
 
 - The couple types the first phase. The others start with the same two amounts, marked estimated. While a later phase is still estimated, it follows the first one: a change to the first phase’s amounts changes its amounts too. Once the couple types in it, it keeps its own amounts. If the first phase is removed, estimated phases keep their amounts, then follow the new first phase from its next change (SET-04).
 - A later phase is still estimated while both its amounts are marked estimated in `estimatedFields`. Typing either amount stops it following, and the amount not typed stays marked estimated (how the marks show this is Added).
 - A new phase is made by splitting one: the longest (the earlier, if two are equal), unless the couple chooses which. It copies that phase’s two amounts (SET-06), with their estimated marks (marks Added).
 - When a phase is removed, the one before it runs longer. If the first is removed, the next one starts in `retirementYear`. Every remaining phase keeps its own amounts (SET-06).
-- With a named pattern, `shareOfExtra` follows the phase's position: first, in between or last. A single phase gets 100. With `custom`, a new phase copies the share of the phase it was split from, and a removed phase's share is dropped (ENJ-02).
+- A phase’s share of the extra isn’t saved. It follows the phase’s position under the household’s `pattern`: first, in between or last. A single phase gets 100 (ENJ-02, CAL-23).
 - A phase that falls completely before `retirementYear` or after the plan's last year is ignored. It stays saved (SET-06).
 
 ## Person
@@ -113,18 +112,18 @@ In quick start, cash and taxable savings are joint. Pre-tax, Roth and HSA saving
 
 What if? tries one overall mix. If the couple keeps it, every account except cash is saved with that percentage (SET-03), no longer marked estimated (the mark is Added).
 
-## LargeExpense
+## Goal
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
 | `id` | id | | created by the app | 1 | Section 10 |
 | `name` | text | | required | 1 | SET-20 |
-| `amount` | money | Each time. At least `largeExpenseMinimum` (Assumptions) | required | 1 | SET-20 |
+| `amount` | money | Each time. At least `goalMinimum` (Assumptions) | required | 1 | SET-20 |
 | `label` | choice | `baseline`, `lifestyle` | required | 1 | SET-20 |
 | `firstYear` | year | | required | 1 | SET-20 |
 | `everyNYears` | integer | 1 to 50. Empty means once | none | 1 | SET-20; range Added |
 | `lastYear` | year | Only when repeating. Empty means the plan's last year | none | 1 | SET-20; empty is Added |
-| `on` | boolean | | true | 1 | SET-20 |
+| `on` | boolean | False leaves it out of the plan without deleting it | true | 1 | SET-20 |
 
 ## Income
 
@@ -150,29 +149,35 @@ What if? tries one overall mix. If the couple keeps it, every account except cas
 | `id` | id | | created by the app | 1 | Section 10 |
 | `name` | text | | filled in by quick start, otherwise required | 1 | SET-18, section 10 |
 | `kind` | choice | `main`, `second`. A rental is `second` | `main` in quick start, otherwise required | 1 | SET-11, section 10; quick start default Added |
-| `value` | money | A total. Needed if the home counts toward legacy | none | 1 | SET-14 |
+| `value` | money | A total, in today’s dollars. Needed if the home counts toward legacy, or with `saleYear` | none | 1 | SET-14, CAL-37; needed with a sale is Added |
 | `mortgagePayment` | money | Per month. Does not rise with inflation | 0 | 1 | SET-11 |
 | `mortgageFirstYear` | year | Home already owned: empty means it is already being paid. Home they plan to buy: empty means `firstYearOwned`, and it can't be earlier than that | none | 1 | SET-11; empty and the limit are Added |
 | `mortgageLastYear` | year | Needed if there is a payment. Payments stop earlier if the home is sold | none | 1 | SET-11, CAL-34 |
 | `saleYear` | year | Empty means no planned sale. Only one main home can leave it empty | none | 1 | SET-11; the main home rule is Added |
-| `netCashFromSale` | money | One total. Needed with `saleYear` | none | 1 | SET-11 |
+| `loanBalanceToday` | money | One total. Asked only when a sale is planned and there is a mortgage. For a home they have yet to buy, the loan they expect to take | none | 1 | SET-11, CAL-37, section 10 |
 | `firstYearOwned` | year | Only for a home they plan to buy. Empty means already owned | none | 1 | SET-11, section 10 |
 
 A couple who rents has no Home record. A change in spending after a sale, such as new rent, is a new phase with its own baseline (SET-11).
+
+The cash a sale brings is calculated, not saved (CAL-37). It uses `value`, `saleYear`, `loanBalanceToday`, the mortgage’s last year, general inflation and `homeSellingCostPercent`. No tax on the gain is taken off in slice 1.
 
 Two main homes may overlap while the couple buys one and sells the other. The main home still owned at the end of the plan is the one that can count toward legacy (SET-14; Added).
 
 ## LongTermCare
 
+A household has two records, one for each person (SET-13).
+
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
-| `on` | boolean | | true | 1 | SET-13 |
+| `person` | ref | A person. No two records name the same one | created with the person | 1 | SET-13, section 10 |
+| `on` | boolean | | true for the younger spouse, false for the other. If born the same year, the second person listed counts as younger | 1 | SET-13, section 8; tie Added |
 | `careType` | choice | `inHome`, `assistedLiving`, `nursingHomeShared`, `nursingHomePrivate` | `assistedLiving` | 1 | SET-13, section 8 |
 | `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | the household's `state` | 1 | SET-13, section 8; default Added |
-| `person` | ref | A person | the younger spouse. If born the same year, the second person listed | 1 | SET-13; tie Added |
 | `startAge` | age | At most 110. Only when the household is created, at least the person's current age (in `startYear`). Care counts only from `retirementYear` | 85 | 1 | SET-13, CAL-35, section 8; range Added |
 | `years` | integer | 1 to 20 | 3 | 1 | SET-13, section 8; range Added |
 | `ownYearlyCost` | money | Dollars of the start year. Empty means use the preset | none | 1 | Section 10 |
+
+Care that starts after the plan's last year is saved but not counted, and the app says so (SET-13).
 
 ## RothPlan
 
@@ -210,14 +215,14 @@ The limits in this table are Added, except for `floorAge` (FLR-01). The Assumpti
 | `bondVolatility` | percent | 0 or more | 5.9 | 1 | Section 8, CAL-36 |
 | `stockBondCorrelation` | number | −1 to 1 | 0.2 | 1 | Section 8, CAL-36 |
 | `mixPresets` | list | 4 MixPreset records | see MixPreset | 1 | Section 8 |
-| `readyFullPlanOdds` | percent | 0 to 100 | 85 | 1 | RDY-01 |
-| `readyBaselineOdds` | percent | 0 to 100 | 95 | 1 | RDY-01 |
-| `closeMargin` | percent | 0 to 100. Points below each limit | 10 | 1 | RDY-01 |
+| `readyOdds` | percent | 0 to 100. It also sets which future is the poor market | 85 | 1 | RDY-01, CAL-27 |
+| `closeMargin` | percent | 0 to 100. Points below the limit | 10 | 1 | RDY-01 |
 | `horizonChance` | percent | More than 0, up to 100 | 10 | 1 | RDY-02 |
 | `minimumHorizonYears` | integer | 1 to 30 | 5 | 1 | RDY-02 |
 | `suggestedPhases` | list | 1 to 6 SuggestedPhase records, in date order | see SuggestedPhase | 1 | Section 8, ADM-01 |
 | `patterns` | list | 3 Pattern records, one for each named pattern | see Pattern | 1 | ENJ-02, ADM-01 |
-| `largeExpenseMinimum` | money | | 40000 | 1 | SET-20 |
+| `goalMinimum` | money | Each time | 20000 | 1 | SET-20, section 8 |
+| `homeSellingCostPercent` | percent | 0 to 100. Share of the sale price | 6 | 1 | CAL-37, section 8 |
 | `maxWorkingYears` | integer | 0 to 20 | 5 | 1 | SET-19 |
 | `entryCheckPercent` | percent | 0 to 100. Share of total investments that prompts a question | 10 | 1 | SET-15 |
 | `healthCostPriceYear` | year | Price year of the three health presets below | 2027 | 1 | Section 8 |
@@ -268,7 +273,7 @@ The household's overall mix, its average return, volatility and long-term return
 
 ## YearlyRow
 
-One row per plan year, for one market at a time: average, poor or strong (ENJ-07, CAL-27). Calculated each time and not saved (Added). Amounts are US dollars, 0 or more, in that year's dollars. They are full-precision numbers, not the whole-dollar `money` type; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one number for each choice.
+One row per plan year, for one market at a time: average, poor or strong (ENJ-07, CAL-27). Calculated each time and not saved (Added). Amounts are US dollars in that year's dollars, 0 or more unless the table says they can be below 0. They are full-precision numbers, not the whole-dollar `money` type; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one number for each choice.
 
 Spending is the plan as the couple entered it. Extra they haven't used is left out (ENJ-04).
 
@@ -277,34 +282,39 @@ Spending is the plan as the couple entered it. Extra they haven't used is left o
 | `year` | year | | calculated | 1 | Section 9 |
 | `ages` | list | One age for each person | calculated | 1 | Section 9 |
 | `status` | choice | `working`, `retired` | calculated | 1 | Section 9, CAL-35 |
-| `incomeBySource` | list | By source: Social Security, each income category, net cash from home sales. Withdrawals have their own field | calculated | 1 | ENJ-04, ENJ-05; home sales Added |
-| `spendingByLabel` | list | By `baseline` and `lifestyle`. Baseline includes the mortgage and care. Large expenses and health costs are left out, because they have their own fields | calculated | 1 | ENJ-04; see Display choices |
-| `largeExpenses` | number | | calculated | 1 | ENJ-04, section 9 |
+| `incomeBySource` | list | Money in, by source: Social Security, pension or annuity, part-time work, rent, one-time money, home sale. Withdrawals are never money in | calculated | 1 | ENJ-04, ENJ-05, section 9 |
+| `totalMoneyIn` | number | The sum of `incomeBySource` | calculated | 1 | Section 9 |
+| `spendingByLabel` | list | By `baseline` and `lifestyle`. Baseline includes the mortgage and care. Goals and health costs are left out, because they have their own fields | calculated | 1 | ENJ-04, section 9 |
 | `healthCost` | number | | calculated | 1 | ENJ-04 |
-| `withdrawalsBySource` | list | By `taxType`. They add up to `totalWithdrawals` | calculated | 1 | ENJ-05; the sum is Added |
-| `totalWithdrawals` | number | | calculated | 1 | ENJ-04 |
-| `totalPlannedSpending` | number | `spendingByLabel`, `largeExpenses` and `healthCost` together, plus `federalTax` and `stateTax` from slice 2 | calculated | 1 | ENJ-05; the parts are Added |
+| `goals` | number | Baseline and lifestyle goals together | calculated | 1 | ENJ-04, section 9 |
+| `totalMoneyOut` | number | `spendingByLabel`, `healthCost` and `goals` together, plus `federalTax` and `stateTax` from slice 2. Also the planned spending line on the main chart | calculated | 1 | Section 9, ENJ-05 |
+| `netCashFlow` | number | `totalMoneyIn` − `totalMoneyOut`. Can be below 0: what the couple needs from savings | calculated | 1 | ENJ-04, CAL-38 |
+| `notCovered` | number | Spending that savings couldn't pay. 0 until they have run out | calculated | 1 | Section 9, CAL-38 |
+| `startBalance` | number | The `endBalance` of the year before; in the first year, the starting balances | calculated | 1 | CAL-38 |
+| `growth` | number | Can be below 0. Takes up any rounding difference, so that start + net cash flow + not covered + growth = end. In today's dollars it is growth after inflation | calculated | 1 | CAL-38 |
+| `endBalance` | number | At the end of the year, before tax | calculated | 1 | ENJ-04, CAL-38 |
+| `balancesByTaxType` | list | By `taxType`, at the end of the year. They add up to `endBalance` | calculated | 1 | ENJ-04; year end Added |
+| `withdrawalsBySource` | list | By `taxType` (see Q-79) | calculated | 1 | Section 9, ENJ-05 |
 | `extraSpending` | number | The phase’s extra under the household’s `pattern`, raised with general inflation to that year. 0 unless the result is Ready, and in working years | calculated | 1 | ENJ-05, CAL-23; the field is Added |
-| `moneyAddedBack` | number | | calculated | 1 | CAL-06 |
-| `balancesByTaxType` | list | By `taxType`, at the end of the year | calculated | 1 | ENJ-04; year end Added |
-| `totalBeforeTax` | number | | calculated | 1 | ENJ-04 |
-| `shortfall` | number | 0 when everything is paid | calculated | 1 | ENJ-04 |
-| `requiredWithdrawals` | number | | calculated | 2 | CAL-13 |
-| `rothConversion` | number | | calculated | 2 | CAL-15 |
 | `federalTax` | number | | calculated | 2 | CAL-10 |
 | `stateTax` | number | | calculated | 2 | CAL-12 |
+| `requiredWithdrawals` | number | | calculated | 2 | CAL-13 |
+| `rothConversion` | number | | calculated | 2 | CAL-15 |
 | `totalAfterTax` | number | An estimate | calculated | 2 | ENJ-04 |
 | `withdrawalRate` | percent | | calculated | 3 | CAL-28 |
 
-The main chart draws the second spending line at `totalPlannedSpending` + `extraSpending`, in the average market only. Its savings line is `totalBeforeTax`, and its hatched part is `shortfall`. Phases, retirement, the mortgage’s end and the Social Security and Medicare starts come from the household, not the row (ENJ-05).
+The main chart draws the second spending line at `totalMoneyOut` + `extraSpending`, in the average market only. Its savings line is `endBalance`, and its hatched part is `notCovered`. Phases, retirement, the mortgage’s end and the Social Security and Medicare starts come from the household, not the row (ENJ-05).
+
+These are also calculated and not saved: the result, the success rate, must-have spending alone, each market’s steady return, and the year savings run out (RDY-01, RDY-07, CAL-21, CAL-27).
 
 ## Rules across records
 
 - A household has 1 to 6 phases, and only the last has no `lastYear` (SET-06).
+- A household has exactly two LongTermCare records, one for each person (SET-13).
 - A chosen last year is kept when the couple updates their balances. If it is then less than `minimumHorizonYears` ahead, the calculation uses the minimum (RDY-02, CAL-22).
 - The age, age-gap, earliest claiming age and care start age limits are checked only when a household is created, not when it is updated later (SET-01, SET-07; care start age is Added). The retirement year limit always applies, on create and update (SET-19).
 - Care years before `retirementYear` are not counted (SET-13, CAL-35). After a later update, care years already in the past are skipped (Added).
-- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34).
+- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34). What happens to a loan balance is open (Q-82).
 - Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent, Social Security, pensions, annuities and Roth conversions on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07, CAL-35, CAL-15; annuities Added).
 - Test households 5, 6 and 7 in PRD section 12 skip the entry limits and go straight to the calculation.
 - Deleting a household deletes every record in it (SEC-08).
@@ -316,7 +326,6 @@ The main chart draws the second spending line at `totalPlannedSpending` + `extra
 
 These answers to Q-43 change no saved field or result. They move to the screen specs once those are written.
 
-- **Yearly table columns:** mortgage and care appear under baseline. Large expenses and health costs appear only in their own columns, so nothing is counted twice (ENJ-04).
-- **Working years:** the yearly table also shows one-time income and home sales, not only growth and large expenses (ENJ-04, CAL-35).
-- **Monthly view:** balances and large expenses are never divided by 12, on any screen (ENJ-08).
+- **Yearly table columns:** mortgage and care appear under baseline. Goals and health costs appear only in their own columns, so nothing is counted twice (ENJ-04, section 9).
+- **Monthly view:** balances and goals are never divided by 12, on any screen (ENJ-08).
 - **"On track" and "Off track":** used only when the retirement year is before the start year (RDY-01).
