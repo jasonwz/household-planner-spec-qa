@@ -183,7 +183,7 @@ App.poorLine = (plan) => (plan.sample.result === 'Ready' ? App.SAFE : `Poor mark
 App.essentials = (plan) => {
   const same = plan.phases.every((phase) => !phase.lifestyle) && !plan.legacy.amount &&
     !plan.goals.some((goal) => goal.on && goal.label === 'lifestyle');
-  return same ? '' : `<p data-testid="must-haves">Essentials are fully covered in ${App.rate(plan.sample.essentialsPercent)} of simulations.</p>`;
+  return same ? '' : `<p data-testid="must-haves"><span class="label">Essentials are fully covered in</span> <strong class="value">${App.rate(plan.sample.essentialsPercent)}</strong> <span class="note">of simulations.</span></p>`;
 };
 
 /** ENJ-07: the steady return behind a market, beside its switch. */

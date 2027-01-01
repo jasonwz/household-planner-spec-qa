@@ -168,24 +168,22 @@ legend { font-weight: 600; padding: 0; }
 .events b { display: inline-block; width: 1.1rem; height: 1.1rem; line-height: 1rem; margin-right: 0.2rem; border: 1px solid var(--ink); border-radius: 50%; text-align: center; font-size: 0.68rem; }
 
 /* Overview: one result box, then the two charts */
-.result-box { border-left: 0.35rem solid; border-radius: 0.6rem; padding: 0.8rem 1rem; margin: 0.3rem 0; }
-.result-box.ready { background: var(--ready-soft); border-color: var(--ready); }
-.result-box.close { background: var(--close-soft); border-color: var(--close); }
-.result-box.notyet { background: var(--bad-soft); border-color: var(--bad); }
-.result-box { display: flex; flex-wrap: wrap; }
-.result-box .headline { flex: 2 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: last baseline; align-content: center; gap: 0.2rem 1rem; padding-right: 1rem; }
-.result-box > p { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 1rem; align-content: center; border-left: 1px solid var(--line); }
+.result-box { display: flex; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 1.1rem 1.4rem; margin: 0.3rem 0; }
+.result-box .headline { flex: 2 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: last baseline; align-content: flex-start; gap: 0.2rem 1.2rem; padding-right: 1.4rem; }
+.result-box > p { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 1.4rem; border-left: 1px solid var(--line); }
+.result-box h1 { font-size: 3.6rem; line-height: 1.15; }
+.result-box h1 small, .result-box .label, .result-box .note { display: block; font-size: 0.9rem; font-weight: 400; line-height: 1.4; color: var(--soft); letter-spacing: 0; }
+.result-box .value { display: block; font-size: 2rem; line-height: 1.2; margin: 0.4rem 0 0.1rem; }
+.result-box .badge { font-size: 1.25rem; padding: 0.35rem 1rem; border-radius: 0.6rem; margin-bottom: 0.4rem; }
+.result-box.ready .badge { color: var(--ready); background: var(--ready-soft); }
+.result-box.close .badge { color: var(--close); background: var(--close-soft); }
+.result-box.notyet .badge { color: var(--bad); background: var(--bad-soft); }
 @media (max-width: 40rem) {
-  .result-box .headline { flex-basis: 100%; padding: 0 0 0.6rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
+  .result-box { padding: 0.9rem 1rem; }
+  .result-box .headline { flex-basis: 100%; padding: 0 0 0.7rem; margin-bottom: 0.7rem; border-bottom: 1px solid var(--line); }
   .result-box > p { padding: 0 0.7rem; }
   .result-box .headline + p { padding-left: 0; border-left: 0; }
 }
-.result-box h1 { font-size: 3rem; line-height: 1.05; }
-.result-box h1 small { display: block; font-size: 0.85rem; font-weight: 400; color: var(--soft); letter-spacing: 0; }
-.result-box .badge { font-size: 1.5rem; }
-.result-box.ready .badge { color: var(--ready); }
-.result-box.close .badge { color: var(--close); }
-.result-box.notyet .badge { color: var(--bad); }
 .chart-controls { margin-top: 1.1rem; }
 
 /* What can we enjoy? The good news first, then one bar for each phase. */
