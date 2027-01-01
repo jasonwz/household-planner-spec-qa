@@ -172,7 +172,14 @@ legend { font-weight: 600; padding: 0; }
 .result-box.ready { background: var(--ready-soft); border-color: var(--ready); }
 .result-box.close { background: var(--close-soft); border-color: var(--close); }
 .result-box.notyet { background: var(--bad-soft); border-color: var(--bad); }
-.result-box .headline { display: flex; flex-wrap: wrap; align-items: last baseline; gap: 0.2rem 1rem; }
+.result-box { display: flex; flex-wrap: wrap; }
+.result-box .headline { flex: 2 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: last baseline; align-content: center; gap: 0.2rem 1rem; padding-right: 1rem; }
+.result-box > p { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 1rem; align-content: center; border-left: 1px solid var(--line); }
+@media (max-width: 40rem) {
+  .result-box .headline { flex-basis: 100%; padding: 0 0 0.6rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
+  .result-box > p { padding: 0 0.7rem; }
+  .result-box .headline + p { padding-left: 0; border-left: 0; }
+}
 .result-box h1 { font-size: 3rem; line-height: 1.05; }
 .result-box h1 small { display: block; font-size: 0.85rem; font-weight: 400; color: var(--soft); letter-spacing: 0; }
 .result-box .badge { font-size: 1.5rem; }
