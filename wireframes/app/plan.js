@@ -770,7 +770,7 @@
   }));
 
   function income(plan) {
-    return lines('income-list', [
+    return App.benefitAsk(plan, false) + lines('income-list', [
       ...plan.people.map((person, i) => line({
         testid: `social-security-${i + 1}`, action: 'edit-benefit', id: i, title: `${esc(person.name)}’s Social Security`,
         detail: `Claim at ${person.claim}`, tags: claimGuessed(person) ? App.tag() : '', value: `${money(person.benefit)} a month at 67`,
@@ -791,6 +791,11 @@
         if (v.benefit === null || Number.isNaN(v.benefit)) return 'Type a monthly amount.';
         if (!(v.claim >= 62 && v.claim <= 70)) return 'Choose an age from 62 to 70.';
         Object.assign(person, v);
+        const plan = App.editing();
+        if (plan.checkBenefits) {
+          const waiting = plan.checkBenefits.waiting.filter((i) => i !== Number(el.dataset.id));
+          plan.checkBenefits = waiting.length ? { ...plan.checkBenefits, waiting } : null;
+        }
         touch();
       },
     });
@@ -1040,6 +1045,7 @@
         ...source,
         dirty: false,
         savingsChanged: false,
+        checkBenefits: null,
         people: copy(source.people), phases: copy(source.phases), savings,
         goals: copy(source.goals), homes: copy(source.homes), income: copy(source.income),
         health: copy(source.health), care: copy(source.care), legacy: copy(source.legacy),

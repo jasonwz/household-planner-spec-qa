@@ -1,6 +1,6 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.20. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.21. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
 - Only [data-model.md](data-model.md) is written and approved. The other files are planned.
@@ -15,7 +15,7 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.20. Paths s
 | NAV-01 | Main menu and the app’s name; “What can we enjoy?” is gray until Ready | screens/every-screen.md |  |
 | NAV-02 | Section menu in Our plan | screens/setup.md |  |
 | NAV-03 | Lists first | screens/setup.md |  |
-| NAV-04 | Result bar | screens/every-screen.md |  |
+| NAV-04 | Result bar, showing the saved plan | screens/every-screen.md |  |
 | SET-01 | Couple and who the app accepts | screens/setup.md | data-model.md |
 | SET-19 | Retirement year and working years | screens/setup.md | data-model.md, rules/slice-1.md, screens/what-can-we-enjoy.md |
 | SET-02 | Accounts | screens/setup.md | data-model.md |
@@ -38,14 +38,14 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.20. Paths s
 | RDY-02 | How long the plan runs | rules/slice-1.md | data-model.md, screens/overview.md, screens/setup.md |
 | RDY-05 | The result box; facts, not advice | screens/overview.md | screens/every-screen.md, screens/what-if.md |
 | RDY-07 | When savings run out (slice 1 part) | rules/slice-1.md | screens/every-screen.md, screens/what-if.md, screens/yearly-table.md, screens/charts.md |
-| ENJ-01 | Good news first, and one bar for each phase | screens/what-can-we-enjoy.md | rules/slice-1.md |
+| ENJ-01 | Good news first, and one bar for each phase with its years and ages | screens/what-can-we-enjoy.md | rules/slice-1.md |
 | ENJ-02 | The three patterns | screens/what-can-we-enjoy.md | data-model.md, rules/slice-1.md |
 | ENJ-04 | Yearly table | screens/yearly-table.md | data-model.md |
 | ENJ-05 | Main chart, savings by account type and major events | screens/charts.md | screens/overview.md, data-model.md |
 | ENJ-07 | Market switch | screens/every-screen.md | screens/charts.md, screens/yearly-table.md, screens/what-if.md, data-model.md, rules/slice-1.md |
-| ENJ-08 | Monthly or yearly, today’s or future dollars | screens/every-screen.md | data-model.md |
-| ENJ-11 | Dream bigger | screens/what-can-we-enjoy.md | screens/what-if.md, data-model.md, rules/slice-1.md |
-| CMP-01 | Original and adjusted side by side | screens/what-if.md |  |
+| ENJ-08 | Monthly or yearly, today’s or future dollars; What if? in today’s dollars | screens/every-screen.md | data-model.md |
+| ENJ-11 | Dream bigger, “Run simulations” and keeping an earlier year | screens/what-can-we-enjoy.md | screens/what-if.md, screens/setup.md, data-model.md, rules/slice-1.md |
+| CMP-01 | Original and adjusted side by side, run on request | screens/what-if.md |  |
 | CMP-02 | What can be adjusted (slice 1 inputs) | screens/what-if.md | screens/what-can-we-enjoy.md |
 | CMP-03 | What is compared (slice 1 results) | screens/what-if.md |  |
 | CMP-04 | Same simulated markets on both sides | screens/what-if.md | rules/slice-1.md |

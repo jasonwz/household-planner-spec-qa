@@ -40,10 +40,18 @@
     } : null;
   }
 
+  // The adjusted side changes only when "Run simulations" is pressed, not while the couple is typing.
+  /** The figures of the last run; before the first one, those of the original plan. */
+  const shownResults = (tried) => (tried.lastRun() ? tried.lastRun().figures : tried.any() ? originalResults(tried.plan) : adjustedResults(tried));
+  const note = (tried) => {
+    if (tried.waiting()) return '<p class="note" data-testid="whatif-waiting">Press Run simulations to update the results.</p>';
+    return shownResults(tried) ? '' : '<p class="note" data-testid="whatif-note">Not recalculated in this mockup.</p>';
+  };
+
   function comparison(tried) {
     const { plan } = tried;
     const before = originalResults(plan);
-    const after = adjustedResults(tried);
+    const after = shownResults(tried);
     const older = App.older(plan);
     const poor = (r) => {
       if (!r.poor) return 'Savings last the whole plan';
@@ -65,7 +73,7 @@
           </tr>`).join('')}
         </tbody>
       </table>
-      ${after ? '' : '<p class="note" data-testid="whatif-note">Not recalculated in this mockup.</p>'}
+      ${note(tried)}
       ${before.poor || after?.poor ? `<p class="help" data-testid="compare-plan-age">The plan goes to ${plan.sample.agesInLastYear[older]}.</p>` : ''}
       ${plan.retirementYear === before.retirementYear ? '' : `<p class="help" data-testid="whatif-no-sample">“Original” shows the sample results, retiring in ${before.retirementYear}.</p>`}`;
   }
@@ -99,7 +107,11 @@
     const legacy = tried.find('legacy').original;
 
     return `
-      <h3 id="retire-heading">Retirement year</h3>
+      ${App.benefitAsk(App.plan())}
+      <div class="run-row">
+        <h3 id="retire-heading">Retirement year</h3>
+        <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>
+      </div>
       <div class="year-buttons" role="group" aria-labelledby="retire-heading" data-testid="adjust-retire">
         ${years.map((y) => `<button type="button" class="${y === retire && tried.changed('retire') ? 'changed' : ''}" data-action="whatif-retire" data-value="${y}" data-testid="adjust-retire-${y}" aria-pressed="${y === retire}">${y}</button>`).join('')}
       </div>
@@ -151,7 +163,7 @@
     const rows = plan.sample.markets.average.rows;
     const market = App.state.market;
     const before = originalResults(plan);
-    const after = adjustedResults(tried);
+    const after = shownResults(tried);
     const marks = [...new Set([before.poor, after?.poor].map((p) => (market === 'poor' ? p?.year : null)))]
       .filter(Boolean).map((year) => ({ year, text: `Savings run out ${year}`, kind: 'short' }));
     const small = window.innerWidth < 640 || window.innerHeight < 800;
@@ -170,6 +182,11 @@
     });
   };
 
+  App.actions['whatif-run'] = () => {
+    const tried = App.trial('whatif');
+    tried.run(adjustedResults(tried));
+    App.render();
+  };
   App.actions['whatif-retire'] = (el) => {
     App.trial('whatif').set('retire', Number(el.dataset.value));
     App.render();
@@ -204,7 +221,7 @@
     const groups = [
       ['Money in', 'in', [...sources, ...(sources.length > 1 ? [['money-in', 'Total', read('totalMoneyIn')]] : [])]],
       ['Money out', 'out', [
-        ['baseline', 'Baseline, with mortgage and care', read('baselineSpending')],
+        ['baseline', 'Baseline*', read('baselineSpending')],
         ['lifestyle', 'Lifestyle', read('lifestyleSpending')],
         ['health', 'Health', read('healthCost')],
         ['large', 'Goals', read('largeExpenses')],
@@ -215,9 +232,9 @@
         ['rate', 'Rate', (row) => row.withdrawalRatePercent, (v) => `${v.toFixed(1)}%`],
         ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Not covered', read('shortfall')]] : []),
       ]],
-      ['Savings at year end', 'save', [['total', 'Total', read('totalBalance')]]],
+      ['Ending balance', 'save', [['total', 'Total', read('totalBalance')]]],
       ['Withdrawal by account type', 'details', held.map(([key, label]) => [`from-${key}`, label, (row) => row.withdrawalsBySource[key][d], money, key])],
-      ['Savings by account type', 'types', held.map(([key, label]) => [key, label, (row) => row.balances[key][d], money, key])],
+      ['Ending balance by account type', 'types', held.map(([key, label]) => [key, label, (row) => row.balances[key][d], money, key])],
     ].filter(([, , list]) => list.length);
     const columns = groups.flatMap(([, group, list]) => list.map(([key, label, get, format = money, type], i) => (
       { group, first: i === 0, key, label, get, format, type })));
@@ -255,6 +272,7 @@
           <tbody>${body.join('')}</tbody>
         </table>
       </div>
+      <p class="help" data-testid="baseline-footnote">* Baseline includes mortgage and care.</p>
       <div class="actions"><button type="button" data-action="export" data-testid="export-csv">Export to CSV</button></div>`;
   }
 
