@@ -96,19 +96,12 @@
       pattern('even', 'Even', 100, 100, 100, 'Product requirement, section 4.'),
     ]],
     ['health', 'Health costs', [
-      one('premium40', 'Before 65: premium at age 40, a person', 703, (v) => `${money(v)} a month`, `${KFF} national average benchmark for 2027, with the ${AGE_TABLE}.`),
       one('pocket', 'Before 65: out of pocket, a person', 2500, (v) => `${money(v)} a year`, 'Starting value. No current official average was found.'),
-      one('from65', 'From 65: supplement, drug plan and out of pocket, a person', 5000, (v) => `${money(v)} a year`, `${MILLIMAN}, rounded. Medicare Part B is under Official figures.`),
+      one('from65', 'From 65: supplement, drug plan and out of pocket, a person', 5000, (v) => `${money(v)} a year`, `${MILLIMAN}, rounded. The premium and Medicare Part B are under Official figures.`),
       one('healthPriceYear', 'Price year of these health costs', 2027, (v) => String(v), 'Product requirements, section 8.', [2000, 2100], whole),
     ]],
     ['care', 'Long-term care', [
-      one('careHome', 'In-home care, 44 hours a week', 80000, (v) => `${money(v)} a year`, `National median, ${CARESCOUT}, rounded.`),
-      one('careAssisted', 'Assisted living', 74000, (v) => `${money(v)} a year`, `National median, ${CARESCOUT}, rounded.`),
-      one('careShared', 'Nursing home, shared room', 115000, (v) => `${money(v)} a year`, `National median, ${CARESCOUT}, rounded.`),
-      one('carePrivate', 'Nursing home, private room', 130000, (v) => `${money(v)} a year`, `National median, ${CARESCOUT}, rounded.`),
-      one('carePriceYear', 'Price year of these care costs', 2025, (v) => String(v), 'The year of the survey figures.', [2000, 2100], whole),
-      one('careAge', 'Care starts at age', 85, (v) => String(v), 'Starting value.', [65, 110], whole),
-      one('careYears', 'Care lasts', 3, years, 'Starting value.', [1, 20], whole),
+      one('careYears', 'Care lasts', 3, years, 'Starting value. Care comes in the last years of the plan.', [1, 10], whole),
     ]],
     ['limits', 'Limits and checks', [
       one('goalMinimum', 'Smallest goal, each time', 20000, money, 'Product decision. A one-time $20,000 lowers safe spending by about $800 a year.'),
@@ -123,12 +116,14 @@
   App.setting = (key) => values[key].v;
   App.assumptionsChanged = () => SETTINGS.some(changed);
 
-  // The slice 1 official figures that the PRD gives (ADM-02).
+  // The slice 1 official figures and survey tables that the PRD gives (ADM-02). View only.
+  const CARE_COSTS = '$80,000 in-home (44 hours a week) · $74,000 assisted living · $115,000 nursing home, shared room · $130,000 private room, a year';
   const OFFICIAL = [
     ['partB', 'Medicare Part B, a person', '$2,513 a year ($209.40 a month)', '2027',
       `${PART_B}, November 17, 2026.`],
-    ['premiums', 'Health premium before 65, a person, by age', '$14,720 at 55 · $16,086 at 57 · $17,915 at 60 · $19,803 at 64, a year', '2027',
-      `${AGE_TABLE}, applied to the ${KFF} benchmark premium.`],
+    ['premiums', 'Health premium before 65, a person, by age', '$703 a month at 40 · a year: $14,720 at 55, $16,086 at 57, $17,915 at 60, $19,803 at 64', '2027',
+      `${KFF} national average benchmark premium, with the ${AGE_TABLE}.`],
+    ['care', 'Long-term care, national medians', CARE_COSTS, '2025', `${CARESCOUT}, rounded.`],
     ['lifeTable', 'Life table, used for how long plans run', 'Chance of dying at each age', '2023',
       `2023 period table, from the 2026 Trustees Report, ${LIFE_TABLE}.`],
   ];
@@ -159,6 +154,7 @@
     </li>`;
 
   App.screens.assumptions = () => `
+    <p class="back-row"><a class="button quiet" href="${esc(App.backHash())}" data-testid="assumptions-back">‹ Back</a></p>
     ${App.screenHead('Assumptions', admin()
     ? '<button type="button" data-action="admin-done" data-testid="assumptions-done">Done editing</button>'
     : '<button type="button" class="primary" data-action="admin-unlock" data-testid="assumptions-edit">Edit</button>')}

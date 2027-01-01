@@ -35,7 +35,6 @@ function makePlan(sample) {
   const names = sample.name.split(' and ');
   const born = rows[0].ages.map((age) => rows[0].year - age);
   const ours = sample.ourPlan;
-  const retirementYear = rows[0].year;
   let nextId = 1;
   const id = (prefix) => `${prefix}${nextId++}`;
 
@@ -53,8 +52,7 @@ function makePlan(sample) {
     };
   });
 
-  // The sample file still calls goals "large expenses".
-  const goals = ours.largeExpenses.map((item) => ({
+  const goals = ours.goals.map((item) => ({
     id: id('e'), name: item.name, amount: item.amount, label: item.label, first: item.years[0],
     every: item.years.length > 1 ? item.years[1] - item.years[0] : null,
     last: item.years.length > 1 ? item.years.at(-1) : null, on: true,
@@ -70,8 +68,8 @@ function makePlan(sample) {
     isNew: false, // made with "New household": its results are Alex and Sam's
     updated: 'Dec 29, 2026',
     name: sample.name,
-    startYear: retirementYear,
-    retirementYear,
+    startYear: sample.planStartYear,
+    retirementYear: sample.retirementYear,
     lastYear: sample.planLastYear,
     dirty: false,
     pattern: 'funAndComfort',
@@ -86,12 +84,15 @@ function makePlan(sample) {
     goals,
     homes: [{
       id: id('h'), name: 'Our home', kind: 'main', value: ours.homes.value, payment: ours.homes.mortgageMonthly,
-      firstYear: null, lastYear: ours.homes.mortgageLastYear, saleYear: null, loanBalance: null, firstOwned: null,
+      firstYear: null, lastYear: ours.homes.mortgageLastYear, saleYear: null, loanBalance: null,
     }],
     income: [],
     health: { total: ours.healthCostFirstYear, before65: [null, null], from65: [null, null] },
     // One entry for each partner; only the younger one's is on by default (SET-13).
-    care: names.map((_, i) => ({ on: i === carePerson, type: 'assistedLiving', age: 85, years: 3, confirmed: false })),
+    care: names.map((_, i) => ({
+      on: i === carePerson, type: 'assistedLiving', state: '', ownCost: null,
+      years: ours.care.lastYear - ours.care.firstYear + 1, confirmed: false,
+    })),
     legacy: { amount: ours.legacy, countHome: false, confirmed: false },
     nextId: () => id('n'),
   };
@@ -110,9 +111,9 @@ App.households = Object.fromEntries(App.SAMPLES.map(App.makeSample).map((plan) =
 const asked = new URLSearchParams(location.search).get('household');
 App.state = {
   household: App.households[asked] && !App.households[asked].stub ? asked : App.SAMPLES[0],
-  period: 'monthly', // ENJ-08: monthly on the lifestyle screens
+  period: 'yearly', // ENJ-08: yearly is the default everywhere
   dollars: 'today',
-  market: 'average',
+  market: 'poor', // ENJ-07: opens on Poor, and keeps its setting from screen to screen
   unit: 'yearly', // the unit for typing spending amounts
 };
 App.ui = {}; // open panels and selections
@@ -162,22 +163,27 @@ App.resultsNote = (plan = App.plan()) => {
 App.verdictClass = (result) => ({ Ready: 'ready', Close: 'close', 'Not yet': 'notyet' })[result] ?? 'close';
 App.verdictMark = (result) => `<span aria-hidden="true">${result === 'Ready' ? '●' : '◐'}</span>`;
 
+/** Section 1: "over 99%" instead of 100%, because 100% sounds like a guarantee. */
+App.rate = (percent) => (percent >= 100 ? 'over 99%' : `${percent}%`);
+
 App.SAFE = 'Your savings last the whole plan, even in a poor market.';
 
 /** What happens to savings in one market (RDY-07), for the older spouse. */
 App.marketSentence = (plan, key) => {
   const market = plan.sample.markets[key];
   if (!market.moneyRunsShortInYear) return 'savings last the whole plan.';
+  if (market.moneyRunsShortInYear === plan.sample.planLastYear) return 'savings run out in the plan’s last year.';
   const older = App.older(plan);
   return `savings run out when ${App.esc(plan.people[older].name)} is about ${market.agesThen[older]}. The plan goes to ${plan.sample.agesInLastYear[older]}.`;
 };
 /** The one line of the result bar. */
 App.poorLine = (plan) => (plan.sample.result === 'Ready' ? App.SAFE : `Poor market: ${App.marketSentence(plan, 'poor')}`);
 
-/** Must-have spending alone is shown for information, and hidden when it would repeat the result (RDY-01). */
-App.mustHaves = (plan) => {
-  const same = plan.phases.every((phase) => !phase.lifestyle) && !plan.legacy.amount;
-  return same ? '' : `<p class="must-haves" data-testid="must-haves">Must-have spending alone: ${plan.sample.mustHavesWorksInOf100}%.</p>`;
+/** The odds for baseline alone, shown for information and hidden when they would repeat the result (RDY-01). */
+App.essentials = (plan) => {
+  const same = plan.phases.every((phase) => !phase.lifestyle) && !plan.legacy.amount &&
+    !plan.goals.some((goal) => goal.on && goal.label === 'lifestyle');
+  return same ? '' : `<p data-testid="must-haves">Essentials are fully covered in ${App.rate(plan.sample.essentialsPercent)} of simulations.</p>`;
 };
 
 /** ENJ-07: the steady return behind a market, beside its switch. */
@@ -235,14 +241,13 @@ App.segment = (name, label, options, current) =>
       `<button type="button" data-action="${name}" data-value="${value}" data-testid="${name}-${value}" aria-pressed="${value === current}"${off ? ' disabled' : ''}>${text}</button>`)
     .join('')}</div>`;
 
-/** The two result switches (ENJ-08). A screen says which ones its sample figures can't support. */
-App.switches = ({ monthlyOff = false, futureOff = false, note = '' } = {}) => `
-  <div class="switch-row">
-    <div class="switches">
-      ${App.segment('period', 'Monthly or yearly amounts', [['monthly', 'Monthly', monthlyOff], ['yearly', 'Yearly']], monthlyOff ? 'yearly' : App.state.period)}
-      ${App.segment('dollars', 'Today’s or future dollars', [['today', 'Today’s dollars'], ['future', 'Future dollars', futureOff]], futureOff ? 'today' : App.state.dollars)}
-    </div>
-    ${note ? `<p class="help" data-testid="switch-note">${note}</p>` : ''}
+/** The two result switches (ENJ-08). Charts and the yearly table are always yearly, so they have only the second. */
+App.dollarSwitch = () =>
+  App.segment('dollars', 'Today’s or future dollars', [['today', 'Today’s dollars'], ['future', 'Future dollars']], App.state.dollars);
+App.switches = () => `
+  <div class="switches">
+    ${App.segment('period', 'Monthly or yearly amounts', [['monthly', 'Monthly'], ['yearly', 'Yearly']], App.state.period)}
+    ${App.dollarSwitch()}
   </div>`;
 
 App.screenHead = (title, extra = '') => `<div class="screen-head"><h1 data-testid="screen-title">${title}</h1>${extra}</div>`;

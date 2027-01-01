@@ -5,7 +5,7 @@
   const { esc, money } = App;
   const goalMinimum = () => App.setting('goalMinimum');
   const LEAVE_OUT_HELP = 'Untick to leave it out without deleting it.';
-  const LOAN_HELP = 'For a home you plan to buy, the loan you expect to take.';
+  const LOAN_HELP = 'It changes the results only when a sale is planned.';
 
   /** The plan being edited: the Quick start draft while in Quick start, otherwise the household's. */
   App.editing = () => (App.route().screen === 'quick-start' ? App.draft.plan : App.plan());
@@ -49,12 +49,20 @@
     const row = rows.find((r) => r.year === wanted) ?? rows[0];
     return `${money(row.healthCost.today)} in ${row.year}`;
   }
+  /** Whether the couple has typed any health amount of their own. */
+  const ownHealth = (plan) => [...plan.health.before65, ...plan.health.from65].some((v) => v !== null);
+
   const careSummary = (plan) => {
     const on = plan.people.filter((_, i) => plan.care[i].on).map((person) => esc(person.name));
     return on.length === 2 ? 'care for both' : on.length ? `care for ${on[0]}` : 'no care';
   };
 
   // --- The sections -----------------------------------------------------------
+
+  // Nothing that is $0 or off is marked as estimated (NAV-02).
+  const mixGuessed = (a) => a.mixEstimated && a.include && a.balance > 0;
+  const amountGuessed = (phase, kind) => phase.estimated[kind] && phase[kind] > 0;
+  const claimGuessed = (person) => person.claim === 67 && person.benefit > 0;
 
   const SECTIONS = [
     {
@@ -70,7 +78,7 @@
     {
       key: 'savings', name: 'Savings',
       summary: (p) => `${money(savingsTotal(p))} · ${overallMix(p).stocks}% stocks`,
-      estimated: (p) => p.savings.some((a) => a.mixEstimated),
+      estimated: (p) => p.savings.some(mixGuessed),
     },
     {
       key: 'spending', name: 'Spending',
@@ -79,7 +87,7 @@
         const total = spendTotal(span.phase);
         return total === null ? 'Nothing typed yet' : `${money(total)} a year in ${esc(span.phase.name)}`;
       },
-      estimated: (p) => p.phases.some((phase) => phase.estimated.baseline || phase.estimated.lifestyle),
+      estimated: (p) => p.phases.some((phase) => amountGuessed(phase, 'baseline') || amountGuessed(phase, 'lifestyle')),
     },
     {
       key: 'homes', name: 'Homes',
@@ -92,17 +100,17 @@
     {
       key: 'income', name: 'Income',
       summary: (p) => `Social Security ${App.list(p.people.map((person) => money(person.benefit)))} a month${p.income.length ? `, ${p.income.length} more` : ''}`,
-      estimated: (p) => p.people.some((person) => person.claim === 67),
+      estimated: (p) => p.people.some(claimGuessed),
     },
     {
       key: 'health', name: 'Health and care',
       summary: (p) => `${healthIn(p)} · ${careSummary(p)}`,
-      estimated: (p) => p.care.some((c) => !c.confirmed) || p.health.before65.every((v) => v === null),
+      estimated: (p) => p.care.some((c) => c.on && !c.confirmed) || !ownHealth(p),
     },
     {
       key: 'legacy', name: 'Legacy',
-      summary: (p) => `Leave behind ${money(p.legacy.amount)}`,
-      estimated: (p) => !p.legacy.confirmed,
+      summary: (p) => `Plan to leave behind ${money(p.legacy.amount)}`,
+      estimated: (p) => p.legacy.amount > 0 && !p.legacy.confirmed,
     },
   ];
   App.SECTIONS = SECTIONS;
@@ -172,11 +180,27 @@
       },
     });
   };
+  // The 2062 figure is the PRD's example for Alex and Sam (RDY-02): ages 92 and 90.
+  const EXAMPLE = { source: 'alex-sam', year: 2062, longer: '4 in 10' };
+
+  /** What choosing a year would mean, shown while it is typed. */
+  function lastYearEffect(plan, year) {
+    if (!Number.isInteger(year) || year < plan.startYear + 5 || year > plan.startYear + 99 || year === plan.sample.planLastYear) return '';
+    const ages = App.agesIn(plan, year);
+    const example = plan.source === EXAMPLE.source && year === EXAMPLE.year
+      ? `<p><strong data-testid="last-year-example">About ${EXAMPLE.longer} couples your age would need their money to last longer.</strong></p>` : '';
+    return `<div data-testid="last-year-result"><p>In ${year} you would be ${ages[0]} and ${ages[1]}.</p>${example}
+      <p class="help">This mockup doesn’t recalculate the success rate.</p></div>`;
+  }
+
   App.actions['edit-last-year'] = () => {
     const plan = App.editing();
     App.drawer({
       title: 'The plan’s last year',
-      fields: [{ key: 'year', label: 'Plan to this year', type: 'year', value: plan.lastYear, help: `The app’s own year is ${plan.sample.planLastYear}. Choose an earlier or later one, at least 5 years ahead.` }],
+      fields: [
+        { key: 'year', label: 'Plan to this year', type: 'year', value: plan.lastYear, help: `The app’s own year is ${plan.sample.planLastYear}. Choose an earlier or later one, at least 5 years ahead.` },
+        { key: 'effect', type: 'note', render: (v) => lastYearEffect(plan, v.year) },
+      ],
       save: (v) => {
         if (!v.year || v.year < plan.startYear + 5) return `Choose ${plan.startYear + 5} or later.`;
         if (v.year > plan.startYear + 99) return `Choose ${plan.startYear + 99} or earlier.`;
@@ -435,7 +459,7 @@
       ${lines('savings-list', plan.savings.map((a, i) => line({
         testid: `savings-${i + 1}`, action: 'edit-account', id: a.id, title: esc(a.name),
         detail: `${ownerName(plan, a)} · ${typeName(a)}${a.type === 'cash' ? '' : ` · ${App.mixName(a.stock)}`}`,
-        tags: `${a.mixEstimated ? App.tag() : ''}${a.include ? '' : App.tag('left out')}`,
+        tags: `${mixGuessed(a) ? App.tag() : ''}${a.include ? '' : App.tag('left out')}`,
         value: money(a.balance),
       })))}
       ${addButton('add-account', 'Add savings', 'add-savings')}
@@ -534,7 +558,7 @@
       cell: (s, i, kind, label) => `
         <span class="money-box">$<input type="text" inputmode="numeric" class="money" data-change="spend" data-index="${i}" data-kind="${kind}" data-testid="${kind}-${i + 1}"
           aria-label="${label} in ${esc(s.phase.name)}, ${App.per(App.state.unit)}" value="${shown(s.phase[kind])?.toLocaleString('en-US') ?? ''}"></span>
-        <span class="tag" data-estimated="${kind}-${i}" data-testid="${kind}-${i + 1}-estimated"${s.phase.estimated[kind] ? '' : ' hidden'}>estimated</span>`,
+        <span class="tag" data-estimated="${kind}-${i}" data-testid="${kind}-${i + 1}-estimated"${amountGuessed(s.phase, kind) ? '' : ' hidden'}>estimated</span>`,
       total: (s) => shownTotal(s.phase),
     });
     return `${table}
@@ -560,7 +584,7 @@
   function goals(plan) {
     return `
       <h3>Goals</h3>
-      <p class="help">A single cost of ${money(goalMinimum())} or more, once or repeated, such as a car, a wedding or a home down payment.</p>
+      <p class="help">A single cost of ${money(goalMinimum())} or more, once or repeated, such as a car, a wedding or a home bought with cash.</p>
       ${lines('expense-list', plan.goals.map((e, i) => line({
         testid: `expense-${i + 1}`, action: 'edit-expense', id: e.id, title: esc(e.name),
         detail: `${App.goalSchedule(e)}${e.on ? '' : '. Left out of the plan. Nothing is deleted.'}`,
@@ -599,7 +623,7 @@
     plan.phases.forEach((phase, n) => {
       const cell = document.querySelector(`input[data-kind="${kind}"][data-index="${n}"]`);
       cell.value = shown(phase[kind])?.toLocaleString('en-US') ?? '';
-      document.querySelector(`[data-estimated="${kind}-${n}"]`).hidden = !phase.estimated[kind];
+      document.querySelector(`[data-estimated="${kind}-${n}"]`).hidden = !amountGuessed(phase, kind);
       document.querySelector(`[data-total="${n}"]`).textContent = shownTotal(phase);
     });
     document.getElementById('phase-checks').innerHTML = phaseChecks(plan);
@@ -614,7 +638,8 @@
     App.render();
   };
 
-  function goalDrawer(goal) {
+  /** `tried` takes a goal added in Dream bigger or What if?, which isn't saved yet. */
+  function goalDrawer(goal, tried) {
     const plan = App.editing();
     const isNew = !goal;
     const e = goal ?? { name: '', amount: null, label: 'baseline', first: plan.retirementYear, every: null, last: null, on: true };
@@ -627,7 +652,7 @@
         { key: 'first', label: 'First year', type: 'year', value: e.first },
         { key: 'every', label: 'Repeats every this many years', type: 'number', value: e.every, help: 'Leave empty if it happens once.' },
         { key: 'last', label: 'Last year', type: 'year', value: e.last, help: 'Leave empty to repeat to the end of the plan.', show: (v) => !!v.every },
-        { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: e.on, help: LEAVE_OUT_HELP },
+        ...(tried ? [] : [{ key: 'on', label: 'Count this in the plan', type: 'checkbox', value: e.on, help: LEAVE_OUT_HELP }]),
       ],
       save: (v) => {
         if (!v.name) return 'Type a name.';
@@ -636,6 +661,10 @@
         if (v.every !== null && !(v.every >= 1 && v.every <= 50)) return 'Repeat every 1 to 50 years, or leave it empty.';
         if (v.every && v.last && v.last < v.first) return 'The last year can’t come before the first.';
         const next = { ...v, every: v.every ?? null, last: v.every ? v.last : null };
+        if (tried) {
+          tried({ on: true, ...next });
+          return;
+        }
         if (isNew) plan.goals.push({ id: plan.nextId(), ...next });
         else Object.assign(e, next);
         touch();
@@ -646,13 +675,13 @@
       },
     });
   }
+  App.goalDrawer = goalDrawer;
   App.actions['add-expense'] = () => goalDrawer(null);
   App.actions['edit-expense'] = (el) => goalDrawer(App.editing().goals.find((e) => e.id === el.dataset.id));
 
   // --- Homes --------------------------------------------------------------------
 
   function homes(plan) {
-    const owned = plan.homes.filter((h) => !h.saleYear).length;
     const sale = (h) => {
       if (!h.saleYear) return '';
       const estimate = App.homeSale(plan, h);
@@ -664,8 +693,8 @@
         detail: `${h.kind === 'main' ? 'Main home' : 'Second home or rental'} · ${h.payment ? `mortgage ${money(h.payment)} a month, last payment in ${h.lastYear}` : 'no mortgage'}${sale(h)}`,
         value: h.value === null ? '' : money(h.value),
       })))}
-      ${addButton('add-home', 'Add a home', 'add-home', owned >= 2)}
-      <p class="help">A home you haven’t planned to sell never counts toward being ready. If selling changes what you spend, start a phase that year and change its baseline. The down payment on a next home is a goal.</p>`;
+      ${addButton('add-home', 'Add a home', 'add-home', plan.homes.length >= 2)}
+      <p class="help">A home you haven’t planned to sell never counts toward being ready. If selling changes what you spend, start a phase that year and change its baseline. A next home bought with cash is a goal.</p>`;
   }
 
   /** CAL-37, step by step, for what is in the drawer now. */
@@ -695,7 +724,7 @@
   function homeDrawer(home) {
     const plan = App.editing();
     const isNew = !home;
-    const h = home ?? { name: '', kind: 'second', value: null, payment: 0, firstYear: null, lastYear: null, saleYear: null, loanBalance: null, firstOwned: null };
+    const h = home ?? { name: '', kind: 'second', value: null, payment: 0, firstYear: null, lastYear: null, saleYear: null, loanBalance: null };
     App.drawer({
       title: isNew ? 'Add a home' : h.name,
       fields: [
@@ -704,10 +733,9 @@
         { key: 'value', label: 'Value today', type: 'money', value: h.value },
         { key: 'payment', label: 'Mortgage payment a month', type: 'money', value: h.payment, help: '0 if there is none. It doesn’t rise with inflation.' },
         { key: 'lastYear', label: 'Year of the last mortgage payment', type: 'year', value: h.lastYear, show: (v) => v.payment > 0 },
+        { key: 'loanBalance', label: 'Loan balance today', type: 'money', value: h.loanBalance, help: LOAN_HELP, show: (v) => v.payment > 0 },
         { key: 'saleYear', label: 'Year you plan to sell it', type: 'year', value: h.saleYear, help: 'Leave empty if you don’t plan to.' },
-        { key: 'loanBalance', label: 'Loan balance today', type: 'money', value: h.loanBalance, help: LOAN_HELP, show: (v) => !!v.saleYear && v.payment > 0 },
         { key: 'estimate', type: 'note', show: (v) => !!v.saleYear, render: (v) => (v.saleYear ? saleSteps(plan, v) : '') },
-        { key: 'firstOwned', label: 'First year you’ll own it', type: 'year', value: h.firstOwned, help: 'Only for a home you plan to buy. Add the down payment as a goal.' },
       ],
       save: (v) => {
         if (!v.name) return 'Type a name.';
@@ -745,7 +773,7 @@
     return lines('income-list', [
       ...plan.people.map((person, i) => line({
         testid: `social-security-${i + 1}`, action: 'edit-benefit', id: i, title: `${esc(person.name)}’s Social Security`,
-        detail: `Claim at ${person.claim}`, tags: person.claim === 67 ? App.tag() : '', value: `${money(person.benefit)} a month at 67`,
+        detail: `Claim at ${person.claim}`, tags: claimGuessed(person) ? App.tag() : '', value: `${money(person.benefit)} a month at 67`,
       })),
       ...incomeLines(plan),
     ]) + addButton('add-income', 'Add income', 'add-income');
@@ -807,30 +835,85 @@
 
   // --- Health and care, Legacy ---------------------------------------------------
 
-  const CARE_TYPES = [['inHome', 'In-home care'], ['assistedLiving', 'Assisted living'], ['nursingHomeShared', 'Nursing home, shared room'], ['nursingHomePrivate', 'Nursing home, private room']];
+  // National medians from the CareScout survey, in 2027 prices (SET-13).
+  const CARE_TYPES = [
+    ['inHome', 'In-home care', 88000], ['assistedLiving', 'Assisted living', 82000],
+    ['nursingHomeShared', 'Nursing home, shared room', 127000], ['nursingHomePrivate', 'Nursing home, private room', 143000],
+  ];
+  const CARE_SOURCE = 'National medians from the CareScout survey, in 2027 prices.';
+  const STATE_LATER = 'State costs come with the app.';
+  const STATES = [
+    ['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'], ['CA', 'California'], ['CO', 'Colorado'],
+    ['CT', 'Connecticut'], ['DE', 'Delaware'], ['DC', 'District of Columbia'], ['FL', 'Florida'], ['GA', 'Georgia'],
+    ['HI', 'Hawaii'], ['ID', 'Idaho'], ['IL', 'Illinois'], ['IN', 'Indiana'], ['IA', 'Iowa'], ['KS', 'Kansas'],
+    ['KY', 'Kentucky'], ['LA', 'Louisiana'], ['ME', 'Maine'], ['MD', 'Maryland'], ['MA', 'Massachusetts'],
+    ['MI', 'Michigan'], ['MN', 'Minnesota'], ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'],
+    ['NE', 'Nebraska'], ['NV', 'Nevada'], ['NH', 'New Hampshire'], ['NJ', 'New Jersey'], ['NM', 'New Mexico'],
+    ['NY', 'New York'], ['NC', 'North Carolina'], ['ND', 'North Dakota'], ['OH', 'Ohio'], ['OK', 'Oklahoma'],
+    ['OR', 'Oregon'], ['PA', 'Pennsylvania'], ['RI', 'Rhode Island'], ['SC', 'South Carolina'], ['SD', 'South Dakota'],
+    ['TN', 'Tennessee'], ['TX', 'Texas'], ['UT', 'Utah'], ['VT', 'Vermont'], ['VA', 'Virginia'], ['WA', 'Washington'],
+    ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming'],
+  ];
+  const careType = (key) => CARE_TYPES.find(([type]) => type === key);
 
-  const NOT_COUNTED = 'This starts after the plan’s last year, so it isn’t counted.';
-  const careTooLate = (plan, i, age) => plan.people[i].born + age > plan.lastYear;
+  /** Care comes in the last years of the plan (CAL-39). Years before retirement aren't counted. */
+  function careYearsText(plan, years) {
+    const first = Math.max(plan.retirementYear, plan.lastYear - years + 1);
+    const count = plan.lastYear - first + 1;
+    return `The last ${count === 1 ? 'year' : `${count} years`} of the plan, ${count === 1 ? plan.lastYear : `${first}–${plan.lastYear}`}.`;
+  }
+
+  function careDetail(plan, care) {
+    const [, name, cost] = careType(care.type);
+    const where = care.state ? STATES.find(([code]) => code === care.state)[1] : '';
+    const price = care.ownCost !== null ? `${name}, your own ${money(care.ownCost)} a year.`
+      : where ? `${name} in ${where}. ${STATE_LATER}` : `${name}, about ${money(cost)} a year.`;
+    return `${price} ${careYearsText(plan, care.years)}`;
+  }
+
+  /** Where the health estimate comes from, for each partner (SET-12). Every figure is read from the file. */
+  function healthTable(plan) {
+    const breakdown = plan.sample.ourPlan.healthBreakdown;
+    const { before65, from65 } = plan.health;
+    const own = (v) => `${money(v)} <small>your own</small>`;
+    const row = (label, cell, testid) => `
+      <tr data-testid="health-${testid}"><th scope="row">${label}</th>${breakdown.people.map((p, i) => `<td>${cell(p, i)}</td>`).join('')}</tr>`;
+    return `
+      <div data-testid="health-costs">
+        <table class="estimate-table" data-testid="health-table">
+          <thead><tr><th scope="col">A year, in today’s dollars</th>${breakdown.people.map((p, i) => `<th scope="col">${esc(plan.people[i].name)}, ${p.age}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${row('Premium, a national average for your age', (p, i) => (before65[i] === null ? money(p.premium) : '—'), 'premium')}
+            ${row('Out of pocket', (p, i) => (before65[i] === null ? money(p.outOfPocket) : '—'), 'out-of-pocket')}
+            ${row(`Total in ${breakdown.year}`, (p, i) => (before65[i] === null ? money(p.total) : own(before65[i])), 'total')}
+            ${row('From 65, with Medicare', (p, i) => (from65[i] === null ? money(p.from65) : own(from65[i])), 'from-65')}
+          </tbody>
+        </table>
+        ${before65.every((v) => v === null) ? `<p data-testid="health-costs-value">About ${money(breakdown.totalForBoth)} in ${breakdown.year} for both.</p>` : ''}
+        <p class="help" data-testid="health-note">Before any subsidy. Premiums are a national average and vary by state. Costs fall when each of you starts Medicare: ${
+          breakdown.people.map((p, i) => `${esc(plan.people[i].name)} in ${p.medicareYear}`).join(', ')}.</p>
+        <button type="button" data-action="edit-health" data-testid="use-own-amounts">Use our own amounts</button>
+      </div>`;
+  }
 
   function health(plan) {
-    const own = plan.health.before65.some((v) => v !== null) || plan.health.from65.some((v) => v !== null);
     // The younger partner's entry is the one on by default (SET-13).
     const younger = 1 - App.older(plan);
-    return lines('health-list', [
-      line({
-        testid: 'health-costs', action: 'edit-health', title: 'Health costs',
-        detail: own ? 'Your own amounts' : 'The app’s estimate for both of you, before tax subsidies',
-        tags: own ? '' : App.tag(), value: healthIn(plan),
-      }),
-      ...plan.care.map((care, i) => line({
+    return `
+      <h2>Health costs ${ownHealth(plan) ? '' : App.tag()}</h2>
+      ${healthTable(plan)}
+      <h2 class="next">Long-term care</h2>
+      ${lines('health-list', plan.care.map((care, i) => line({
         testid: i === younger ? 'long-term-care' : 'long-term-care-other', action: 'edit-care', id: i,
         title: `Long-term care for ${esc(plan.people[i].name)}`,
-        detail: care.on
-          ? `${CARE_TYPES.find(([key]) => key === care.type)[1]}, ${care.years} ${care.years === 1 ? 'year' : 'years'} from age ${care.age}${careTooLate(plan, i, care.age) ? `. ${NOT_COUNTED}` : ''}`
-          : 'Not planned',
-        tags: care.confirmed ? '' : App.tag(), value: care.on ? 'On' : 'Off',
-      })),
-    ]);
+        detail: care.on ? careDetail(plan, care) : 'Not planned',
+        tags: care.on && !care.confirmed ? App.tag() : '', value: care.on ? 'On' : 'Off',
+      })))}
+      <table class="estimate-table narrow" data-testid="care-costs">
+        <thead><tr><th scope="col">What each kind of care costs</th><th scope="col">A year</th></tr></thead>
+        <tbody>${CARE_TYPES.map(([key, name, cost]) => `<tr data-testid="care-cost-${key}"><th scope="row">${name}</th><td>${money(cost)}</td></tr>`).join('')}</tbody>
+      </table>
+      <p class="help" data-testid="care-costs-source">${CARE_SOURCE}</p>`;
   }
 
   App.actions['edit-health'] = () => {
@@ -857,30 +940,33 @@
       title: `Long-term care for ${plan.people[i].name}`,
       fields: [
         { key: 'on', label: 'Plan for long-term care', type: 'checkbox', value: care.on },
-        { key: 'type', label: 'Kind of care', type: 'select', value: care.type, options: CARE_TYPES, show: (v) => v.on },
-        { key: 'age', label: 'Starting age', type: 'number', value: care.age, show: (v) => v.on },
-        { key: 'years', label: 'Number of years', type: 'number', value: care.years, show: (v) => v.on },
-        { key: 'late', type: 'note', show: (v) => v.on && careTooLate(plan, i, v.age), render: () => `<p class="note" data-testid="care-not-counted">${NOT_COUNTED}</p>` },
+        { key: 'type', label: 'Kind of care', type: 'select', value: care.type, show: (v) => v.on,
+          options: CARE_TYPES.map(([key, name, cost]) => [key, `${name}, ${money(cost)} a year`]) },
+        { key: 'source', type: 'note', show: (v) => v.on, render: () => `<p class="help" data-testid="care-source">${CARE_SOURCE}</p>` },
+        { key: 'state', label: 'State where you expect care', type: 'select', value: care.state, options: [['', 'National'], ...STATES], show: (v) => v.on },
+        { key: 'stateLater', type: 'note', show: (v) => v.on && !!v.state, render: () => `<p class="note" data-testid="care-state-later">${STATE_LATER}</p>` },
+        { key: 'ownCost', label: 'Our own yearly cost', type: 'money', value: care.ownCost, help: 'Leave empty to use the survey’s cost.', show: (v) => v.on },
+        { key: 'years', label: 'Number of years', type: 'number', value: care.years, help: '1 to 10.', show: (v) => v.on },
+        { key: 'covers', type: 'note', show: (v) => v.on && v.years >= 1 && v.years <= 10, render: (v) => `<p class="help" data-testid="care-covers">${v.years >= 1 && v.years <= 10 ? careYearsText(plan, v.years) : ''}</p>` },
       ],
       save: (v) => {
-        if (v.on && !(v.age >= 1 && v.age <= 110)) return 'Choose a starting age up to 110.';
-        if (v.on && !(v.years >= 1 && v.years <= 20)) return 'Choose 1 to 20 years.';
-        Object.assign(care, v, { confirmed: true });
+        if (v.on && !(Number.isInteger(v.years) && v.years >= 1 && v.years <= 10)) return 'Choose 1 to 10 years.';
+        Object.assign(care, v.on ? v : { on: false }, { confirmed: true });
         touch();
       },
     });
   };
 
   const legacy = (plan) => lines('legacy-list', [line({
-    testid: 'legacy', action: 'edit-legacy', title: 'What you leave behind',
+    testid: 'legacy', action: 'edit-legacy', title: 'What you plan to leave behind',
     detail: plan.legacy.countHome ? 'The main home counts toward it' : 'The home doesn’t count toward it',
-    tags: plan.legacy.confirmed ? '' : App.tag(), value: money(plan.legacy.amount),
+    tags: plan.legacy.amount > 0 && !plan.legacy.confirmed ? App.tag() : '', value: money(plan.legacy.amount),
   })]);
 
   App.actions['edit-legacy'] = () => {
     const plan = App.editing();
     App.drawer({
-      title: 'What you leave behind',
+      title: 'What you plan to leave behind',
       fields: [
         { key: 'amount', label: 'Amount, in today’s dollars', type: 'money', value: plan.legacy.amount, help: '$0 is fine.' },
         { key: 'countHome', label: 'Count our main home toward it', type: 'checkbox', value: plan.legacy.countHome },
@@ -999,8 +1085,8 @@
               <select aria-label="${App.TAX_TYPES[a.type]} investment mix" data-change="quick" data-field="mix" data-index="${a.type}" data-testid="quick-${a.type}-mix">
                 ${App.PRESETS.map(([key, label, share]) => `<option value="${share}"${share === a.stock ? ' selected' : ''}>${label}, ${share}% stocks</option>`).join('')}
               </select>
-              <button type="button" class="linkish" data-action="quick-confirm" data-value="${a.type}" data-testid="quick-${a.type}-confirm"${a.mixEstimated ? '' : ' hidden'}>This is right</button>
-              ${a.mixEstimated ? App.tag('estimated', `quick-${a.type}-estimated`) : ''}`}</td>
+              <button type="button" class="linkish" data-action="quick-confirm" data-value="${a.type}" data-testid="quick-${a.type}-confirm"${mixGuessed(a) ? '' : ' hidden'}>This is right</button>
+              ${mixGuessed(a) ? App.tag('estimated', `quick-${a.type}-estimated`) : ''}`}</td>
           </tr>`).join('')}
         </tbody>
       </table>

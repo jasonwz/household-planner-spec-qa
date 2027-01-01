@@ -79,7 +79,7 @@
     // Morgan and Casey have no sample figures, only what this list shows.
     const sample = plan.stub ? null : App.results(plan).sample;
     const result = sample?.result ?? plan.result;
-    const rate = sample?.worksInOf100 ?? plan.successRate;
+    const rate = sample?.successRatePercent ?? plan.successRate;
     const year = plan.retirementYear;
     const id = plan.key;
     const button = (action, label, extra = '') =>
@@ -92,7 +92,7 @@
             ? `<small data-testid="household-sample-results-${id}">Alex and Sam’s sample results, not yours</small>`
             : !plan.stub && App.edited(plan) ? `<small data-testid="household-stale-${id}">Sample results, before your changes</small>` : ''}
         </div>
-        <p class="verdict ${App.verdictClass(result)}" data-testid="household-result-${id}"><strong>${result}</strong> Success rate ${rate}%</p>
+        <p class="verdict ${App.verdictClass(result)}" data-testid="household-result-${id}"><strong>${result}</strong> Success rate ${App.rate(rate)}</p>
         <div class="row-actions">
           ${button('household-open', 'Open', ' class="primary"')}
           ${button('household-rename', 'Rename')}
