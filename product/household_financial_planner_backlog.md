@@ -1,6 +1,6 @@
 # Household Financial Planner: Backlog
 
-**Date:** December 30, 2026
+**Date:** December 31, 2026
 **Companion to:** `household_financial_planner_prd.md`
 
 > **For agents: do not build anything in this file.** An item is in scope only after it moves into the PRD.
@@ -32,8 +32,11 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 | 72(t) early withdrawals | Payments are locked in for years, so mistakes are costly | The bridge check often fails for real users |
 | Heir's tax rate input | Only affects the legacy comparison, not safe spending | The heirs' view is built |
 | Withdrawal Efficiency Rate | Freedom income and the healthy path already show underspending | Advisors ask for the measure |
-| Custom pattern: moving extra between phases on "What can we enjoy?" | What if? already lets the couple put the extra anywhere | Users want the app to solve their own pattern |
-| Loan balances and net worth | The plan uses the mortgage payment and its last year. The balance is asked only for a planned sale | Users ask for a net worth statement |
+| Custom pattern: moving extra between phases on "What can we enjoy?" | Dream bigger already lets the couple put the extra anywhere | Users want the app to solve their own pattern |
+| Net worth statement | The plan uses the mortgage payment and its last year. The loan balance is asked for, but changes results only when a home is sold | Users ask for a net worth statement |
+| Health premiums by state | The national average is enough for the direction, and couples can type their own amount | Couples say the estimate is far from their real premium |
+| A future home with its own mortgage | A cash purchase can be a goal. A new mortgage in retirement is less common | Couples plan to buy with a loan |
+| A starting age for long-term care | Care comes at the end of the plan, as professional tools do by default | Couples want to test care earlier in life |
 | Several named scenarios | One adjusted version, plus saved copies, covers the need | Users keep many copies |
 | Plan import and export as a file | Saved households and duplicates cover the need | Moving plans between systems |
 | Unused fields for later features (lots, yields, buckets, Roth tranches, ladders, dated state tax) | Easier to add with the feature than to maintain unused | Each feature is built |
