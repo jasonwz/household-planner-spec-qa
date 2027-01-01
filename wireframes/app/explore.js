@@ -40,10 +40,22 @@
     } : null;
   }
 
+  // The adjusted side changes only when "Run simulations" is pressed, not while the couple is typing.
+  const inputs = (tried) => JSON.stringify([tried.list.filter((f) => tried.changed(f.key)).map((f) => [f.key, tried.value(f.key)]), tried.added]);
+  const NOTHING_TRIED = JSON.stringify([[], []]);
+  const lastRun = () => App.ui['try-whatif']?.ran;
+  /** The figures of the last run; before the first one, those of the original plan. */
+  const shownResults = (tried) => (lastRun() ? lastRun().after : tried.any() ? originalResults(tried.plan) : adjustedResults(tried));
+  const waiting = (tried) => inputs(tried) !== (lastRun()?.inputs ?? NOTHING_TRIED);
+  const note = (tried) => {
+    if (waiting(tried)) return '<p class="note" data-testid="whatif-waiting">Press Run simulations to update the results.</p>';
+    return shownResults(tried) ? '' : '<p class="note" data-testid="whatif-note">Not recalculated in this mockup.</p>';
+  };
+
   function comparison(tried) {
     const { plan } = tried;
     const before = originalResults(plan);
-    const after = adjustedResults(tried);
+    const after = shownResults(tried);
     const older = App.older(plan);
     const poor = (r) => {
       if (!r.poor) return 'Savings last the whole plan';
@@ -65,7 +77,7 @@
           </tr>`).join('')}
         </tbody>
       </table>
-      ${after ? '' : '<p class="note" data-testid="whatif-note">Not recalculated in this mockup.</p>'}
+      ${note(tried)}
       ${before.poor || after?.poor ? `<p class="help" data-testid="compare-plan-age">The plan goes to ${plan.sample.agesInLastYear[older]}.</p>` : ''}
       ${plan.retirementYear === before.retirementYear ? '' : `<p class="help" data-testid="whatif-no-sample">“Original” shows the sample results, retiring in ${before.retirementYear}.</p>`}`;
   }
@@ -99,7 +111,10 @@
     const legacy = tried.find('legacy').original;
 
     return `
-      <h3 id="retire-heading">Retirement year</h3>
+      <div class="run-row">
+        <h3 id="retire-heading">Retirement year</h3>
+        <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>
+      </div>
       <div class="year-buttons" role="group" aria-labelledby="retire-heading" data-testid="adjust-retire">
         ${years.map((y) => `<button type="button" class="${y === retire && tried.changed('retire') ? 'changed' : ''}" data-action="whatif-retire" data-value="${y}" data-testid="adjust-retire-${y}" aria-pressed="${y === retire}">${y}</button>`).join('')}
       </div>
@@ -151,7 +166,7 @@
     const rows = plan.sample.markets.average.rows;
     const market = App.state.market;
     const before = originalResults(plan);
-    const after = adjustedResults(tried);
+    const after = shownResults(tried);
     const marks = [...new Set([before.poor, after?.poor].map((p) => (market === 'poor' ? p?.year : null)))]
       .filter(Boolean).map((year) => ({ year, text: `Savings run out ${year}`, kind: 'short' }));
     const small = window.innerWidth < 640 || window.innerHeight < 800;
@@ -170,6 +185,11 @@
     });
   };
 
+  App.actions['whatif-run'] = () => {
+    const tried = App.trial('whatif');
+    App.ui['try-whatif'].ran = { inputs: inputs(tried), after: adjustedResults(tried) };
+    App.render();
+  };
   App.actions['whatif-retire'] = (el) => {
     App.trial('whatif').set('retire', Number(el.dataset.value));
     App.render();

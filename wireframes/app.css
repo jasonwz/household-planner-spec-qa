@@ -378,6 +378,7 @@ button.line:hover { background: var(--accent-soft); }
 .adjustments .spend input.changed { background: var(--close-soft); border-color: #c27c0e; }
 .column-picker button.has-change::after { content: "●"; color: #c27c0e; }
 .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; align-items: center; }
+.run-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .year-buttons { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .year-buttons button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .year-buttons button.changed[aria-pressed="true"] { background: #7a4d00; border-color: #7a4d00; color: #fff; }
