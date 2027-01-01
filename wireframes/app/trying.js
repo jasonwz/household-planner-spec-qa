@@ -74,6 +74,12 @@
   }
   App.trial = trial;
 
+  /** Whether Dream bigger or What if? holds changes that haven't been kept. */
+  App.unkept = () => ['dream', 'whatif'].some((scope) => {
+    const tried = App.ui[`try-${scope}`];
+    return !!tried && (tried.added.length > 0 || Object.keys(tried.values).length > 0);
+  });
+
   /**
    * Whether the sample file's figures still describe the tried plan: every spending amount and goal is
    * as the sample was made with, except those named in `free`.
@@ -230,6 +236,8 @@
       document.querySelector(`[data-was="${key}"]`).textContent = field.phase ? wasAmount(tried, key) : wasText(tried, key);
     }
     App.afterTry[id](tried);
+    const saved = document.querySelector('[data-testid="result-saved"]');
+    if (saved) saved.hidden = !App.unkept();
   }
 
   // --- Keep, save a copy or discard (CMP-05) -----------------------------------

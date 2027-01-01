@@ -47,7 +47,7 @@
     return `
       <div class="result-bar ${App.verdictClass(result)}" data-testid="result-bar">
         <div class="wrap">
-          <span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${App.rate(successRatePercent)}</span>
+          <span><span data-testid="result-saved"${App.unkept() ? '' : ' hidden'}>Saved plan · </span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${App.rate(successRatePercent)}</span>
             <button type="button" class="help-mark" data-action="success-help" aria-expanded="${!!App.ui.successHelp}" aria-label="What success rate means" data-testid="success-help-button">?</button></span>
           <span data-testid="result-poor">${App.poorLine(plan)}</span>
           <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${help}</span>
