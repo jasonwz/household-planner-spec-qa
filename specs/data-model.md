@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.19, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.20, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -40,7 +40,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
 | `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`, on create and update. Past years allowed | required | 1 | SET-19 |
-| `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | none | 1 | Section 8; list Added |
+| `state` | choice | Two-letter code, 50 states and DC. Used for state tax from slice 2. Care has its own state (see Q-89) | none | 1 | Section 10; list Added |
 | `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Added |
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
 | `homeCountsTowardLegacy` | boolean | Main home only: the one still owned at the end of the plan | false | 1 | SET-14; the end rule is Added |
@@ -51,7 +51,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `accounts` | list | Account records | empty | 1 | SET-02 |
 | `goals` | list | Goal records | empty | 1 | SET-20 |
 | `income` | list | Income records | empty | 1 | SET-08, SET-09 |
-| `homes` | list | Home records. At most 2 owned in any year, not counting a home from its sale year on. Only one main home can have no `saleYear` | empty | 1 | SET-11, section 10; sale year and main home rules Added |
+| `homes` | list | Home records: a main home, and optionally a second home or rental. At most 2 | empty | 1 | SET-11, section 10 |
 | `longTermCare` | list | Exactly 2 LongTermCare records, one for each person | see LongTermCare | 1 | SET-13, section 10 |
 | `rothPlan` | record | One RothPlan record | none | 2 | CAL-15 |
 | `incomeFloor` | record | One IncomeFloor record | none | Add-on | FLR-01 |
@@ -151,33 +151,31 @@ What if? tries one overall mix. If the couple keeps it, every account except cas
 | `kind` | choice | `main`, `second`. A rental is `second` | `main` in quick start, otherwise required | 1 | SET-11, section 10; quick start default Added |
 | `value` | money | A total, in today’s dollars. Needed if the home counts toward legacy, or with `saleYear` | none | 1 | SET-14, CAL-37; needed with a sale is Added |
 | `mortgagePayment` | money | Per month. Does not rise with inflation | 0 | 1 | SET-11 |
-| `mortgageFirstYear` | year | Home already owned: empty means it is already being paid. Home they plan to buy: empty means `firstYearOwned`, and it can't be earlier than that | none | 1 | SET-11; empty and the limit are Added |
+| `mortgageFirstYear` | year | Empty means it is already being paid (see Q-92) | none | 1 | Section 10; empty is Added |
 | `mortgageLastYear` | year | Needed if there is a payment. Payments stop earlier if the home is sold | none | 1 | SET-11, CAL-34 |
-| `saleYear` | year | Empty means no planned sale. Only one main home can leave it empty | none | 1 | SET-11; the main home rule is Added |
-| `loanBalanceToday` | money | One total. Asked only when a sale is planned and there is a mortgage. For a home they have yet to buy, the loan they expect to take | none | 1 | SET-11, CAL-37, section 10 |
-| `firstYearOwned` | year | Only for a home they plan to buy. Empty means already owned | none | 1 | SET-11, section 10 |
+| `saleYear` | year | Empty means no planned sale | none | 1 | SET-11 |
+| `loanBalanceToday` | money | One total. Asked whenever there is a mortgage, and needed when a sale is planned and the mortgage is still running. It changes results only for a planned sale | none | 1 | SET-11, CAL-37, section 10; when it is needed is Added |
 
 A couple who rents has no Home record. A change in spending after a sale, such as new rent, is a new phase with its own baseline (SET-11).
 
 The cash a sale brings is calculated, not saved (CAL-37). It uses `value`, `saleYear`, `loanBalanceToday`, the mortgage’s last year, general inflation and `homeSellingCostPercent`. No tax on the gain is taken off in slice 1.
 
-Two main homes may overlap while the couple buys one and sells the other. The main home still owned at the end of the plan is the one that can count toward legacy (SET-14; Added).
+Every Home record is a home the couple owns today. A next home bought with cash is a Goal, and a next home with its own mortgage isn't covered in Release 1 (SET-11). The main home counts toward the legacy only if it is still owned at the end of the plan (SET-14; the end rule is Added).
 
 ## LongTermCare
 
-A household has two records, one for each person (SET-13).
+A household has two records, one for each person (SET-13). Care comes in the last `years` years of the plan, so there is no starting age, and it moves when the plan's last year changes (SET-13, CAL-39).
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
 | `person` | ref | A person. No two records name the same one | created with the person | 1 | SET-13, section 10 |
 | `on` | boolean | | true for the younger spouse, false for the other. If born the same year, the second person listed counts as younger | 1 | SET-13, section 8; tie Added |
 | `careType` | choice | `inHome`, `assistedLiving`, `nursingHomeShared`, `nursingHomePrivate` | `assistedLiving` | 1 | SET-13, section 8 |
-| `state` | choice | Two-letter code, 50 states and DC. Empty means national care costs | the household's `state` | 1 | SET-13, section 8; default Added |
-| `startAge` | age | At most 110. Only when the household is created, at least the person's current age (in `startYear`). Care counts only from `retirementYear` | 85 | 1 | SET-13, CAL-35, section 8; range Added |
-| `years` | integer | 1 to 20 | 3 | 1 | SET-13, section 8; range Added |
-| `ownYearlyCost` | money | Dollars of the start year. Empty means use the preset | none | 1 | Section 10 |
+| `state` | choice | Two-letter code, 50 states and DC, where they expect care. Empty means the national cost | none (national) | 1 | SET-13, section 10 |
+| `years` | integer | 1 to 10 | `careYears` in Assumptions (3) | 1 | SET-13, section 8 |
+| `ownYearlyCost` | money | Dollars of the start year. Empty means use the survey cost for the type and state | none | 1 | SET-13, section 10 |
 
-Care that starts after the plan's last year is saved but not counted, and the app says so (SET-13).
+The yearly cost is raised by health inflation. Years before `retirementYear` are not counted. If both partners have care, the costs overlap and add up (CAL-39).
 
 ## RothPlan
 
@@ -199,7 +197,7 @@ Care that starts after the plan's last year is saved but not counted, and the ap
 
 ## Assumptions
 
-One record for the whole app, editable only by an admin (ADM-01, ADM-04). Official figures live in `reference-data/`, not here (ADM-02). They include Medicare Part B, the premium age table, the life table and the tax tables.
+One record for the whole app, editable only by an admin (ADM-01, ADM-04). Official figures and survey tables live in `reference-data/`, not here, and are view-only in the app (ADM-02). They include the health premium and its age scale, Medicare Part B, the life table, long-term care costs by state, and from later slices the tax, subsidy and required withdrawal tables. The app never looks them up live.
 
 The limits in this table are Added, except for `floorAge` (FLR-01). The Assumptions screen marks a value as changed when it differs from the Default column (section 9; comparing with the default is Added).
 
@@ -225,14 +223,10 @@ The limits in this table are Added, except for `floorAge` (FLR-01). The Assumpti
 | `homeSellingCostPercent` | percent | 0 to 100. Share of the sale price | 6 | 1 | CAL-37, section 8 |
 | `maxWorkingYears` | integer | 0 to 20 | 5 | 1 | SET-19 |
 | `entryCheckPercent` | percent | 0 to 100. Share of total investments that prompts a question | 10 | 1 | SET-15 |
-| `healthCostPriceYear` | year | Price year of the three health presets below | 2027 | 1 | Section 8 |
-| `premiumAt40` | money | Per month, before the age adjustment | 703 | 1 | Section 8 |
-| `outOfPocketBefore65` | money | Per person | 2500 | 1 | Section 8 |
-| `otherHealthFrom65` | money | Per person: supplement, drug plan and out of pocket | 5000 | 1 | Section 8 |
-| `careCostPriceYear` | year | Price year of `careCosts` | 2025 | 1 | Section 8 |
-| `careCosts` | list | Money for each care type: national, and by state | national: 80000, 74000, 115000, 130000, in the order of `careType`. States come from section 14 | 1 | Section 8 |
-| `careStartAge` | age | 65 to 110 | 85 | 1 | Section 8 |
-| `careYears` | integer | 1 to 20 | 3 | 1 | Section 8 |
+| `healthCostPriceYear` | year | Price year of the two health presets below | 2027 | 1 | Section 8 |
+| `outOfPocketBefore65` | money | Per person | 2500 | 1 | Section 8, ADM-01 |
+| `otherHealthFrom65` | money | Per person: supplement, drug plan and out of pocket (see Q-88) | 5000 | 1 | Section 8 |
+| `careYears` | integer | 1 to 10 (see Q-88) | 3 | 1 | SET-13, section 8 |
 | `bufferYears` | integer | 1 or more | 4 | 1 | CAL-07, ENJ-09 |
 | `raiseOdds` | percent | 0 to 100 | 95 | 3 | GRD-01 |
 | `trimOdds` | percent | 0 to 100, and lower than `raiseOdds` | 60 | 3 | GRD-01 |
@@ -244,7 +238,7 @@ The limits in this table are Added, except for `floorAge` (FLR-01). The Assumpti
 
 The entry limits for ages (50 to 64) and the age gap (3 years) are fixed rules, because ADM-01 doesn't list them as settings.
 
-Preset costs are raised by health inflation from their price year to the start year (section 8).
+Preset and survey costs are raised by health inflation from their price year to the start year (section 8).
 
 ## MixPreset
 
@@ -275,7 +269,7 @@ The household's overall mix, its average return, volatility and long-term return
 
 One row per plan year, for one market at a time: average, poor or strong (ENJ-07, CAL-27). Calculated each time and not saved (Added). Amounts are US dollars in that year's dollars, 0 or more unless the table says they can be below 0. They are full-precision numbers, not the whole-dollar `money` type; the screen converts and rounds them (ENJ-08, SEC-07). "By" fields hold one number for each choice.
 
-Spending is the plan as the couple entered it. Extra they haven't used is left out (ENJ-04).
+Spending is the plan as the couple entered it (ENJ-04). The screen shows the columns of section 9. The CSV download also has `startBalance`, `netCashFlow` and `growth`, so every row can be checked (ENJ-04, CAL-38).
 
 | Field | Type | Allowed values | Default | Slice | Basis |
 |---|---|---|---|---|---|
@@ -288,34 +282,34 @@ Spending is the plan as the couple entered it. Extra they haven't used is left o
 | `healthCost` | number | | calculated | 1 | ENJ-04 |
 | `goals` | number | Baseline and lifestyle goals together | calculated | 1 | ENJ-04, section 9 |
 | `totalMoneyOut` | number | `spendingByLabel`, `healthCost` and `goals` together, plus `federalTax` and `stateTax` from slice 2. Also the planned spending line on the main chart | calculated | 1 | Section 9, ENJ-05 |
-| `netCashFlow` | number | `totalMoneyIn` − `totalMoneyOut`. Can be below 0: what the couple needs from savings | calculated | 1 | ENJ-04, CAL-38 |
+| `netCashFlow` | number | `totalMoneyIn` − `totalMoneyOut`. Can be below 0. In the CSV download only | calculated | 1 | ENJ-04, CAL-38 |
+| `withdrawal` | number | Money taken from savings in the year, as a positive number. 0, shown as blank, when money in is higher than money out; the difference is added to savings | calculated | 1 | CAL-38, section 9 |
+| `withdrawalRate` | percent | `withdrawal` ÷ `startBalance`. Empty in a working year | calculated | 1 | CAL-28, section 9 |
 | `notCovered` | number | Spending that savings couldn't pay. 0 until they have run out | calculated | 1 | Section 9, CAL-38 |
 | `startBalance` | number | The `endBalance` of the year before; in the first year, the starting balances | calculated | 1 | CAL-38 |
 | `growth` | number | Can be below 0. Takes up any rounding difference, so that start + net cash flow + not covered + growth = end. In today's dollars it is growth after inflation | calculated | 1 | CAL-38 |
 | `endBalance` | number | At the end of the year, before tax | calculated | 1 | ENJ-04, CAL-38 |
-| `balancesByTaxType` | list | By `taxType`, at the end of the year. They add up to `endBalance` | calculated | 1 | ENJ-04; year end Added |
-| `withdrawalsBySource` | list | By `taxType` (see Q-79) | calculated | 1 | Section 9, ENJ-05 |
-| `extraSpending` | number | The phase’s extra under the household’s `pattern`, raised with general inflation to that year. 0 unless the result is Ready, and in working years | calculated | 1 | ENJ-05, CAL-23; the field is Added |
+| `balancesByTaxType` | list | By `taxType`, at the end of the year. They add up to `endBalance` | calculated | 1 | Section 9 |
+| `withdrawalsBySource` | list | By `taxType`. They add up to `withdrawal` | calculated | 1 | Section 9, ENJ-05 |
 | `federalTax` | number | | calculated | 2 | CAL-10 |
 | `stateTax` | number | | calculated | 2 | CAL-12 |
 | `requiredWithdrawals` | number | | calculated | 2 | CAL-13 |
 | `rothConversion` | number | | calculated | 2 | CAL-15 |
 | `totalAfterTax` | number | An estimate | calculated | 2 | ENJ-04 |
-| `withdrawalRate` | percent | | calculated | 3 | CAL-28 |
 
-The main chart draws the second spending line at `totalMoneyOut` + `extraSpending`, in the average market only. Its savings line is `endBalance`, and its hatched part is `notCovered`. Phases, retirement, the mortgage’s end and the Social Security and Medicare starts come from the household, not the row (ENJ-05).
+The main chart’s spending line is `totalMoneyOut`, its savings line is `endBalance`, and its hatched part is `notCovered`. Its phases and major events come from the household, not the row (ENJ-05).
 
-These are also calculated and not saved: the result, the success rate, must-have spending alone, each market’s steady return, and the year savings run out (RDY-01, RDY-07, CAL-21, CAL-27).
+These are also calculated and not saved: the result, the success rate, the odds for baseline alone (“essentials”), room left, each market’s steady return, and the year savings run out (RDY-01, ENJ-11, RDY-07, CAL-21, CAL-27). Changes tried in Dream bigger or What if? are not saved until the couple keeps them or saves a copy (CMP-05).
 
 ## Rules across records
 
 - A household has 1 to 6 phases, and only the last has no `lastYear` (SET-06).
 - A household has exactly two LongTermCare records, one for each person (SET-13).
 - A chosen last year is kept when the couple updates their balances. If it is then less than `minimumHorizonYears` ahead, the calculation uses the minimum (RDY-02, CAL-22).
-- The age, age-gap, earliest claiming age and care start age limits are checked only when a household is created, not when it is updated later (SET-01, SET-07; care start age is Added). The retirement year limit always applies, on create and update (SET-19).
-- Care years before `retirementYear` are not counted (SET-13, CAL-35). After a later update, care years already in the past are skipped (Added).
-- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34). What happens to a loan balance is open (Q-82).
-- Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent, Social Security, pensions, annuities and Roth conversions on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07, CAL-35, CAL-15; annuities Added).
+- The age, age-gap and earliest claiming age limits are checked only when a household is created, not when it is updated later (SET-01, SET-07). The retirement year limit always applies, on create and update (SET-19).
+- Care years before `retirementYear` are not counted (CAL-39).
+- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34). A loan balance is never raised; the app asks for it again (SET-11).
+- Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent, Social Security, pensions, annuities and Roth conversions on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07, CAL-35, CAL-15; annuities Added). An earlier year chosen in Dream bigger follows the same rules (ENJ-11).
 - Test households 5, 6 and 7 in PRD section 12 skip the entry limits and go straight to the calculation.
 - Deleting a household deletes every record in it (SEC-08).
 - Every `ref` must point to a record in the same household. A record in use can't be deleted until the records pointing to it change (Added).

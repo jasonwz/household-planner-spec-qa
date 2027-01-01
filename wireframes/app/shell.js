@@ -17,6 +17,7 @@
     let name = known ? screen : screen ? 'overview' : 'households';
     // With no household to show, everything else leads back to the list.
     if (!OPEN.includes(name) && !App.plan() && !(name === 'quick-start' && App.draft?.isNew)) name = 'households';
+    if (name === 'enjoy' && !canEnjoy()) name = 'overview';
     return { screen: name, sub: name === screen ? sub : '' };
   };
 
@@ -25,6 +26,10 @@
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>';
 
   const SUCCESS_HELP = 'The share of 1,000 simulated markets in which your savings last the whole plan.';
+  // "What can we enjoy?" is gray until the plan is Ready (NAV-01).
+  const canEnjoy = () => App.results().sample.result === 'Ready';
+  const NOT_YET = 'Opens when your plan is Ready.';
+
   // Screens that open with their own note about whose results they show.
   const RESULT_SCREENS = ['overview', 'enjoy', 'whatif', 'years'];
 
@@ -32,7 +37,8 @@
   function resultBar(screen) {
     const household = App.plan();
     const plan = App.results(household);
-    const { result, worksInOf100 } = plan.sample;
+    const { result, successRatePercent } = plan.sample;
+    const help = plan.legacy.amount ? SUCCESS_HELP.replace('plan.', 'plan and leave what you plan to leave behind.') : SUCCESS_HELP;
     let note = '';
     if (!RESULT_SCREENS.includes(screen)) {
       if (household.isNew) note = 'Alex and Sam’s results, not yours. This mockup doesn’t recalculate.';
@@ -41,30 +47,39 @@
     return `
       <div class="result-bar ${App.verdictClass(result)}" data-testid="result-bar">
         <div class="wrap">
-          <span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${worksInOf100}%</span>
+          <span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${App.rate(successRatePercent)}</span>
             <button type="button" class="help-mark" data-action="success-help" aria-expanded="${!!App.ui.successHelp}" aria-label="What success rate means" data-testid="success-help-button">?</button></span>
           <span data-testid="result-poor">${App.poorLine(plan)}</span>
-          <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${SUCCESS_HELP}</span>
+          <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${help}</span>
           ${note ? `<span class="dirty" data-testid="result-note">${note}</span>` : ''}
         </div>
       </div>`;
   }
 
-  const gear = (screen) =>
-    `<a class="icon" href="#assumptions" data-testid="settings-button" aria-label="Settings: assumptions" title="Assumptions"${screen === 'assumptions' ? ' aria-current="page"' : ''}>${GEAR}</a>`;
+  const gear = () =>
+    `<a class="icon" href="#assumptions" data-testid="settings-button" aria-label="Settings: assumptions" title="Assumptions">${GEAR}</a>`;
+
+  const menuItem = ([key, name], screen) => {
+    if (key === 'enjoy' && !canEnjoy()) {
+      return `<span class="menu-off"><button type="button" aria-disabled="true" data-action="menu-off" data-testid="menu-${key}" aria-describedby="menu-enjoy-hint">${name}</button>
+        <span class="menu-hint${App.ui.menuHint ? ' open' : ''}" role="tooltip" id="menu-enjoy-hint" data-testid="menu-enjoy-hint">${NOT_YET}</span></span>`;
+    }
+    return `<a href="#${key}" data-testid="menu-${key}"${key === screen ? ' aria-current="page"' : ''}>${name}</a>`;
+  };
 
   // NAV-01: the app's name is in the same place on every screen.
   const BRAND = '<span class="brand" data-testid="app-name">Household Financial Planner</span>';
 
   function header() {
     const { screen, sub } = App.route();
-    if (screen === 'sign-in') return `<div class="topline wrap">${BRAND}</div>`;
+    // Assumptions belongs to no household, so it has no menu, result bar or switcher (NAV-01, NAV-04).
+    if (screen === 'sign-in' || screen === 'assumptions') return `<div class="topline wrap">${BRAND}</div>`;
     // The list is where a household is chosen, so no one household's menu or result shows there (NAV-01).
     if (screen === 'households' || !App.plan() && screen !== 'quick-start') {
       return `
         <div class="topline wrap">${BRAND}
           ${screen === 'households' ? '' : '<a href="#households" data-testid="to-households">All households</a>'}
-          ${gear(screen)}</div>`;
+          ${gear()}</div>`;
     }
     if (screen === 'quick-start') {
       // Quick start shows its steps instead of the menu (NAV-01).
@@ -83,10 +98,10 @@
           ${App.openable().map((h) => `<option value="${h.key}"${h.key === App.state.household ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}
           <option value="all-households">All households</option>
         </select>
-        ${gear(screen)}
+        ${gear()}
       </div>
       <nav class="menu wrap" aria-label="Main menu" data-testid="main-menu">
-        ${MENU.map(([key, name]) => `<a href="#${key}" data-testid="menu-${key}"${key === screen ? ' aria-current="page"' : ''}>${name}</a>`).join('')}
+        ${MENU.map((item) => menuItem(item, screen)).join('')}
       </nav>
       ${resultBar(screen)}`;
   }
@@ -121,8 +136,20 @@
     document.documentElement.style.setProperty('--stuck-h', `${stuck}px`);
   };
 
+  App.actions['menu-off'] = () => {
+    App.ui.menuHint = !App.ui.menuHint;
+    App.refreshChrome();
+    document.querySelector('[data-testid="menu-enjoy"]')?.focus({ preventScroll: true });
+    App.redraw();
+  };
+
   App.render = () => {
     const { screen } = App.route();
+    // A household that isn't Ready has no "What can we enjoy?" to show.
+    if (location.hash.startsWith('#enjoy') && screen === 'overview') history.replaceState(null, '', '#overview');
+    const noRoom = document.querySelector('[data-testid="show-no-room"]');
+    noRoom.hidden = screen !== 'enjoy';
+    noRoom.textContent = App.ui.noRoom ? 'Hide the no-room message' : 'Show the no-room message';
     if (screen === 'quick-start' && (!App.draft || (!App.draft.isNew && App.draft.from !== App.state.household))) App.startDraft();
     // Keep the keyboard where it was.
     const focused = document.activeElement?.dataset?.testid;
@@ -133,10 +160,18 @@
   };
 
   let previous = App.route();
-  window.addEventListener('hashchange', () => {
+  // Assumptions has a "Back" to the screen it was opened from, with what was open there.
+  let left = null;
+  App.backHash = () => left?.hash ?? (App.plan() ? '#overview' : '#households');
+  window.addEventListener('hashchange', (event) => {
     const route = App.route();
     if (previous.screen === 'quick-start' && route.screen !== 'quick-start') App.draft = null;
-    if (route.screen !== previous.screen) App.ui = { phase: App.ui.phase };
+    if (route.screen === 'assumptions' && previous.screen !== 'assumptions') {
+      left = { hash: new URL(event.oldURL).hash || '#households', screen: previous.screen, ui: App.ui };
+      App.ui = {};
+    } else if (route.screen !== previous.screen) {
+      App.ui = previous.screen === 'assumptions' && left?.screen === route.screen ? left.ui : { phase: App.ui.phase };
+    }
     previous = route;
     App.closeDrawer();
     App.render();

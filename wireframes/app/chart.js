@@ -18,7 +18,6 @@
     const top = Math.ceil(max / step) * step || step;
     return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step) };
   }
-  App.axis = axis;
 
   /**
    * spec: { label, years, ageText(i), series: [{ name, color, values, dash, width }],
