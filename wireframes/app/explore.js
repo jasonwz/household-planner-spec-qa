@@ -41,14 +41,10 @@
   }
 
   // The adjusted side changes only when "Run simulations" is pressed, not while the couple is typing.
-  const inputs = (tried) => JSON.stringify([tried.list.filter((f) => tried.changed(f.key)).map((f) => [f.key, tried.value(f.key)]), tried.added]);
-  const NOTHING_TRIED = JSON.stringify([[], []]);
-  const lastRun = () => App.ui['try-whatif']?.ran;
   /** The figures of the last run; before the first one, those of the original plan. */
-  const shownResults = (tried) => (lastRun() ? lastRun().after : tried.any() ? originalResults(tried.plan) : adjustedResults(tried));
-  const waiting = (tried) => inputs(tried) !== (lastRun()?.inputs ?? NOTHING_TRIED);
+  const shownResults = (tried) => (tried.lastRun() ? tried.lastRun().figures : tried.any() ? originalResults(tried.plan) : adjustedResults(tried));
   const note = (tried) => {
-    if (waiting(tried)) return '<p class="note" data-testid="whatif-waiting">Press Run simulations to update the results.</p>';
+    if (tried.waiting()) return '<p class="note" data-testid="whatif-waiting">Press Run simulations to update the results.</p>';
     return shownResults(tried) ? '' : '<p class="note" data-testid="whatif-note">Not recalculated in this mockup.</p>';
   };
 
@@ -187,7 +183,7 @@
 
   App.actions['whatif-run'] = () => {
     const tried = App.trial('whatif');
-    App.ui['try-whatif'].ran = { inputs: inputs(tried), after: adjustedResults(tried) };
+    tried.run(adjustedResults(tried));
     App.render();
   };
   App.actions['whatif-retire'] = (el) => {

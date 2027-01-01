@@ -47,8 +47,13 @@
       return own.values[key] ?? own.held[key] ?? (field.follows ? own.values[field.follows] : undefined) ?? field.original;
     };
     const changed = (key) => value(key) !== find(key).original;
+    const inputs = () => JSON.stringify([list.filter((f) => changed(f.key)).map((f) => [f.key, value(f.key)]), own.added]);
     return {
       scope, plan, list, find, value, changed,
+      // Results change only when "Run simulations" is pressed, not while the couple is typing.
+      lastRun: () => own.ran,
+      run: (figures) => { own.ran = { inputs: inputs(), figures }; },
+      waiting: () => inputs() !== (own.ran?.inputs ?? JSON.stringify([[], []])),
       added: own.added,
       set(key, next) {
         const field = find(key);

@@ -119,12 +119,24 @@
     return { result: option.result, rate: option.successRatePercent, room };
   }
 
+  const PATTERN_KEYS = PATTERNS.map(([key]) => key);
+
+  /** The figures of the last run; before the first one, those of the plan as it is. */
+  function shownDream(tried) {
+    const { plan } = tried;
+    const ran = tried.lastRun();
+    if (ran) return ran.figures[plan.pattern];
+    if (!tried.any()) return dreamResult(tried);
+    const { sample } = plan;
+    return { result: sample.result, rate: sample.successRatePercent, room: sample.phases[0].extra[plan.pattern].yearlyToday };
+  }
+
   /** The line above the table: the retirement year, the result and the room left. */
   function dreamLine(tried) {
     const { plan } = tried;
     const retire = tried.value('retire');
     const entered = plan.retirementYear;
-    const found = dreamResult(tried);
+    const found = shownDream(tried);
     const step = (by, label, text, off) =>
       `<button type="button" data-action="dream-retire" data-value="${by}" data-testid="dream-retire-${label}" aria-label="Retire a year ${label}"${off ? ' disabled' : ''}>${text}</button>`;
     const room = () => {
@@ -142,6 +154,7 @@
           <span class="${App.verdictClass(found.result)}" data-testid="dream-result">${App.verdictMark(found.result)} <strong>${found.result}</strong> · Success rate ${App.rate(found.rate)}</span>
           <span data-testid="dream-room">${room()}</span>`
         : `<span data-testid="dream-not-recalculated">${NOT_RECALCULATED}</span>`}
+        ${tried.waiting() ? '<span class="help" data-testid="dream-waiting">Press Run simulations to update the results.</span>' : ''}
       </div>
       ${retire < entered ? `<p class="note" data-testid="dream-social-security">Your Social Security estimates assume you stop working in ${entered}.</p>` : ''}`;
   }
@@ -155,7 +168,10 @@
     const switched = App.state.period !== 'yearly' || App.state.dollars !== 'today';
     return `
       <section class="panel dream" id="dream" data-testid="dream-panel">
-        <h2>Dream bigger</h2>
+        <div class="run-row">
+          <h2>Dream bigger</h2>
+          <button type="button" class="primary" data-action="dream-run" data-testid="dream-run-simulations">Run simulations</button>
+        </div>
         <div id="dream-line" aria-live="polite" data-testid="dream-line">${dreamLine(tried)}</div>
         ${switched ? '<p class="help" data-testid="dream-units">The room left is yearly, in today’s dollars.</p>' : ''}
         ${App.trySpending(tried)}
@@ -168,6 +184,12 @@
     App.ui.dream = !App.ui.dream;
     App.render();
     if (App.ui.dream) document.getElementById('dream').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  App.actions['dream-run'] = () => {
+    const tried = App.trial('dream');
+    // One set for each pattern, so that choosing another afterwards needs no new run.
+    tried.run(Object.fromEntries(PATTERN_KEYS.map((pattern) => [pattern, dreamResult({ ...tried, plan: { ...tried.plan, pattern } })])));
+    App.render();
   };
   App.actions['dream-retire'] = (el) => {
     const tried = App.trial('dream');
