@@ -107,6 +107,7 @@
     const legacy = tried.find('legacy').original;
 
     return `
+      ${App.benefitAsk(App.plan())}
       <div class="run-row">
         <h3 id="retire-heading">Retirement year</h3>
         <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>

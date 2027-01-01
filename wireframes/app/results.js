@@ -90,10 +90,12 @@
       return `<section class="good-news none" data-testid="good-news"><h2 data-testid="no-room">${NO_ROOM}</h2></section>`;
     }
     const after = plan.sample.usingAllTheExtra[plan.pattern];
+    const name = App.phaseName(plan, 0);
+    const years = /\byears$/i.test(name) ? name : `${name} years`;
     return `
       <section class="good-news" data-testid="good-news">
         <h2>Good news: you have room for more.</h2>
-        <p class="more">Up to <strong data-testid="good-news-amount">${money(App.pick(extra))}</strong> more ${App.per()} for planning something BIG.</p>
+        <p class="more">Up to <strong data-testid="good-news-amount">${money(App.pick(extra))}</strong> more ${App.per()} in your ${esc(years)}, for planning something BIG.</p>
         <p data-testid="good-news-effect">Using all of it takes your success rate from ${App.rate(plan.sample.successRatePercent)} to about ${App.rate(after.successRatePercent)}.</p>
       </section>`;
   }
@@ -156,7 +158,7 @@
         : `<span data-testid="dream-not-recalculated">${NOT_RECALCULATED}</span>`}
         ${tried.waiting() ? '<span class="help" data-testid="dream-waiting">Press Run simulations to update the results.</span>' : ''}
       </div>
-      ${retire < entered ? `<p class="note" data-testid="dream-social-security">Your Social Security estimates assume you stop working in ${entered}.</p>` : ''}`;
+      ${retire < entered ? `<p class="note" data-testid="dream-social-security">${App.benefitMessage(retire)}</p>` : App.benefitAsk(App.plan())}`;
   }
 
   App.afterTry.dream = (tried) => {

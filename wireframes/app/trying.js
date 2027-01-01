@@ -74,6 +74,14 @@
   }
   App.trial = trial;
 
+  /** ENJ-11: Social Security estimates assume a stop year, so an earlier one calls for new estimates. */
+  App.benefitMessage = (year) => `Please update the Social Security estimates if you stop working in ${year}.`;
+  /** The same request after an earlier year is kept, until both estimates are saved again. */
+  App.benefitAsk = (household, link = true) => {
+    if (!household.checkBenefits) return '';
+    return `<p class="note" data-testid="check-social-security">${App.benefitMessage(household.retirementYear)}${link ? ' <a href="#plan/income">Update them in Our plan</a>' : ''}</p>`;
+  };
+
   /** Whether Dream bigger or What if? holds changes that haven't been kept. */
   App.unkept = () => ['dream', 'whatif'].some((scope) => {
     const tried = App.ui[`try-${scope}`];
@@ -240,6 +248,17 @@
     if (saved) saved.hidden = !App.unkept();
   }
 
+  // A press on one of these straight after typing would otherwise redraw the screen before the click
+  // lands, and the click could be lost. So the box keeps the focus until the click, then lets go.
+  const AFTER_TYPING = '[data-action^="try-"], [data-action^="whatif-r"], [data-action^="dream-r"]';
+  document.addEventListener('mousedown', (e) => {
+    if (e.target.closest(AFTER_TYPING)) e.preventDefault();
+  });
+  document.addEventListener('click', (e) => {
+    // Only a box lets go: someone using the keyboard stays on the button.
+    if (e.target.closest(AFTER_TYPING) && document.activeElement?.matches('input, select')) document.activeElement.blur();
+  }, true);
+
   // --- Keep, save a copy or discard (CMP-05) -----------------------------------
 
   App.tryButtons = (scope) => `
@@ -268,9 +287,11 @@
     const kept = tried.list.filter((f) => tried.changed(f.key)).map((f) => [f.key, tried.value(f.key), f.key in state(scope).values]);
     // Into this household's own entries, which for a new household aren't the ones shown.
     const own = fields(household);
+    const before = household.retirementYear;
     for (const [key, value, typed] of kept) own.find((f) => f.key === key)?.apply(value, typed);
     for (const goal of tried.added) household.goals.push({ ...goal, id: household.nextId() });
     household.dirty = true;
+    if (household.retirementYear < before) household.checkBenefits = { waiting: [0, 1] };
     tried.clear();
     App.render();
     App.toast('Kept. These changes are now in Our plan.');
