@@ -224,7 +224,7 @@
     const groups = [
       ['Money in', 'in', [...sources, ...(sources.length > 1 ? [['money-in', 'Total', read('totalMoneyIn')]] : [])]],
       ['Money out', 'out', [
-        ['baseline', 'Baseline, with mortgage and care', read('baselineSpending')],
+        ['baseline', 'Baseline*', read('baselineSpending')],
         ['lifestyle', 'Lifestyle', read('lifestyleSpending')],
         ['health', 'Health', read('healthCost')],
         ['large', 'Goals', read('largeExpenses')],
@@ -235,9 +235,9 @@
         ['rate', 'Rate', (row) => row.withdrawalRatePercent, (v) => `${v.toFixed(1)}%`],
         ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Not covered', read('shortfall')]] : []),
       ]],
-      ['Savings at year end', 'save', [['total', 'Total', read('totalBalance')]]],
+      ['Ending balance', 'save', [['total', 'Total', read('totalBalance')]]],
       ['Withdrawal by account type', 'details', held.map(([key, label]) => [`from-${key}`, label, (row) => row.withdrawalsBySource[key][d], money, key])],
-      ['Savings by account type', 'types', held.map(([key, label]) => [key, label, (row) => row.balances[key][d], money, key])],
+      ['Ending balance by account type', 'types', held.map(([key, label]) => [key, label, (row) => row.balances[key][d], money, key])],
     ].filter(([, , list]) => list.length);
     const columns = groups.flatMap(([, group, list]) => list.map(([key, label, get, format = money, type], i) => (
       { group, first: i === 0, key, label, get, format, type })));
@@ -275,6 +275,7 @@
           <tbody>${body.join('')}</tbody>
         </table>
       </div>
+      <p class="help" data-testid="baseline-footnote">* Baseline includes mortgage and care.</p>
       <div class="actions"><button type="button" data-action="export" data-testid="export-csv">Export to CSV</button></div>`;
   }
 
