@@ -92,7 +92,7 @@
     return `
       <section class="good-news" data-testid="good-news">
         <h2>Good news: you have room for more.</h2>
-        <p class="more">Up to <strong data-testid="good-news-amount">${money(App.pick(extra))}</strong> more ${App.per()} for ${esc(App.phaseName(plan, 0))}.</p>
+        <p class="more">Up to <strong data-testid="good-news-amount">${money(App.pick(extra))}</strong> more ${App.per()} for planning something BIG.</p>
         <p data-testid="good-news-effect">Using all of it takes your success rate from ${App.rate(plan.sample.successRatePercent)} to about ${App.rate(after.successRatePercent)}.</p>
       </section>`;
   }
