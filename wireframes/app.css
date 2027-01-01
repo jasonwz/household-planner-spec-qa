@@ -205,10 +205,10 @@ legend { font-weight: 600; padding: 0; }
 .level { display: flex; flex-direction: column; }
 .level h3 { margin: 0 0 0.3rem; min-height: 2.6rem; }
 .level h3 small { display: block; font-weight: 400; color: var(--soft); }
-.bar { display: flex; flex-direction: column; justify-content: flex-end; height: 13rem; width: min(100%, 6rem); margin: 0 auto; border-bottom: 1px solid var(--field); }
+.bar { display: flex; flex-direction: column; justify-content: flex-end; height: 8rem; width: min(100%, 4.5rem); margin: 0 auto; border-bottom: 1px solid var(--field); }
 .bar i { display: block; flex: none; height: var(--p); }
 .bar .could { background: var(--average); border-radius: 0.25rem 0.25rem 0 0; }
-.bar .yours { background: #8b999d; }
+.bar .yours { background: #c3ced1; }
 .level p { margin: 0.15rem 0 0; font-variant-numeric: tabular-nums; }
 .level .added { font-size: 1.15rem; font-weight: 700; }
 .level .range { font-size: 0.78rem; color: var(--soft); }

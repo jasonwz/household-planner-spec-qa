@@ -62,14 +62,15 @@
     const max = Math.max(...amounts.map((a) => a.could));
     const percent = (value) => ((value / max) * 100).toFixed(2);
     return `
-      ${none ? '' : App.legend([['Your plan', '#8b999d', 'block'], ['Room for more', 'var(--average)', 'block']])}
+      ${none ? '' : App.legend([['Your plan', '#c3ced1', 'block'], ['Room for more', 'var(--average)', 'block']])}
       <div class="levels" data-testid="levels-chart" role="list">
         ${phases.map((phase, i) => {
           const a = amounts[i];
-          const when = i === phases.length - 1 ? `from ${phase.firstYear}` : `${phase.firstYear}–${phase.lastYear}`;
+          const last = phase.lastYear ?? plan.lastYear;
+          const ages = plan.people.map((person) => `${phase.firstYear - person.born}–${last - person.born}`);
           return `
             <div class="level" role="listitem" data-testid="phase-${i + 1}">
-              <h3><span data-testid="phase-${i + 1}-name">${esc(App.phaseName(plan, i))}</span> <small>${when}</small></h3>
+              <h3><span data-testid="phase-${i + 1}-name">${esc(App.phaseName(plan, i))}</span> <small>${phase.firstYear}–${last}</small> <small>ages ${ages.join(' and ')}</small></h3>
               <div class="bar" aria-hidden="true">
                 <i class="could" style="--p:${percent(a.could - a.planned)}%"></i>
                 <i class="yours" style="--p:${percent(a.planned)}%"></i>
