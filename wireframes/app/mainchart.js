@@ -68,7 +68,7 @@
     const { sample } = plan;
     const rows = sample.markets.average.rows;
     const { homes, care, careDefault } = sample.ourPlan;
-    const list = [[sample.retirementYear, 'Both stop working']];
+    const list = [[sample.retirementYear, 'Both retired']];
     if (homes.mortgageMonthly) list.push([homes.mortgageLastYear, 'Mortgage ends']);
     plan.people.forEach((person, i) => {
       const born = rows[0].year - rows[0].ages[i];
