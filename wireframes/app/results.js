@@ -209,6 +209,7 @@
       ${App.resultsNote(household)}
       ${App.screenHead('What can we enjoy?', App.switches())}
       ${goodNews(plan)}
+      ${App.firstLook(household)}
       <section class="panel" data-testid="phase-comparison">
         ${App.ui.noRoom ? '' : `<fieldset>
           <legend>How should the extra be spread?</legend>
