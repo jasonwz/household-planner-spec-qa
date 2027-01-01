@@ -30,7 +30,7 @@
           <span class="badge">${App.verdictMark(sample.result)} <strong data-testid="answer-result">${sample.result}</strong></span>
         </div>
         ${App.essentials(plan)}
-        <p data-testid="fact-last-year"><span class="label">Plan runs to</span> <strong class="value">${plan.lastYear}</strong> <span class="note">Ages ${ages[0]} and ${ages[1]}</span></p>
+        <p data-testid="fact-last-year"><span class="label">Plan runs to</span> <strong class="value">${plan.lastYear}</strong> <span class="detail">Ages ${ages[0]} and ${ages[1]}</span></p>
       </section>
       ${App.firstLook(household)}
       <div class="switch-row chart-controls">
