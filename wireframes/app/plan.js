@@ -4,7 +4,7 @@
 (() => {
   const { esc, money } = App;
   const goalMinimum = () => App.setting('goalMinimum');
-  const LEAVE_OUT_HELP = 'Untick to leave it out without deleting it.';
+  const LEAVE_OUT_HELP = 'Uncheck to leave it out without deleting it.';
   const LOAN_HELP = 'It changes the results only when a sale is planned.';
 
   /** The plan being edited: the Quick start draft while in Quick start, otherwise the household's. */
@@ -482,7 +482,7 @@
         { key: 'balance', label: 'Balance', type: 'money', value: a.balance, help: 'Rounded to the nearest $1,000.' },
         { key: 'mix', label: 'Investment mix', type: 'select', value: preset ? preset[0] : 'typed', options: mixOptions, show: (v) => v.type !== 'cash' },
         { key: 'stock', label: 'Percent in stocks', type: 'number', value: a.stock, help: 'The rest is bonds.', show: (v) => v.type !== 'cash' && v.mix === 'typed' },
-        { key: 'costBasis', label: 'Cost basis, percent', type: 'number', value: a.costBasis ?? 50, show: (v) => v.type === 'taxable' },
+        { key: 'costBasis', label: 'Cost basis, percent', type: 'number', value: a.costBasis ?? 50, help: 'The share of today’s value that you originally paid. It will be used for tax later.', show: (v) => v.type === 'taxable' },
         { key: 'planType', label: 'Kind of plan', type: 'select', value: a.planType, options: [['employerPlan', 'Employer plan'], ['government457b', 'Government 457(b)'], ['ira', 'IRA']], show: (v) => v.type === 'preTax' },
         { key: 'left55', label: 'Did you leave, or will you leave, this employer in or after the year you turned 55?', type: 'checkbox', value: a.left55, show: (v) => v.type === 'preTax' && v.planType === 'employerPlan' },
         { key: 'include', label: 'Count this in the plan', type: 'checkbox', value: a.include, help: LEAVE_OUT_HELP },
