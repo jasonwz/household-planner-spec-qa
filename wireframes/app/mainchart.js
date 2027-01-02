@@ -46,7 +46,7 @@
       { key: 'socialSecurity', name: 'Social Security', color: '#257de0', values: read((r) => r.socialSecurity) },
       ...Object.entries(App.TAX_TYPES).map(([key, name]) => (
         { key, name, from: `From ${key === 'preTax' || key === 'taxable' || key === 'cash' ? name.toLowerCase() : name}`, color: App.TAX_COLORS[key], values: read((r) => r.withdrawalsBySource[key]) })),
-      { key: 'short', name: 'Not covered', color: SHORT, hatch: true, values: read((r) => r.shortfall) },
+      { key: 'short', name: 'Shortfall', color: SHORT, hatch: true, values: read((r) => r.shortfall) },
     ].filter((source) => source.values.some((v) => v > 0));
 
     return {

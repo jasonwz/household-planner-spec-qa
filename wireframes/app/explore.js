@@ -230,7 +230,7 @@
       ['Withdrawal', 'withdrawal', [
         ['withdrawals', 'Total', read('totalWithdrawals')],
         ['rate', 'Rate', (row) => row.withdrawalRatePercent, (v) => `${v.toFixed(1)}%`],
-        ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Not covered', read('shortfall')]] : []),
+        ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Shortfall', read('shortfall')]] : []),
       ]],
       ['Ending balance', 'save', [['total', 'Total', read('totalBalance')]]],
       ['Withdrawal by account type', 'details', held.map(([key, label]) => [`from-${key}`, label, (row) => row.withdrawalsBySource[key][d], money, key])],
