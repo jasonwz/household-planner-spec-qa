@@ -809,7 +809,7 @@
   function incomeDrawer(item) {
     const plan = App.editing();
     const isNew = !item;
-    const it = item ?? { name: '', category: 'partTime', owner: 0, amount: null, first: plan.retirementYear, last: null, increase: 0, tax: 'ordinary', on: true };
+    const it = item ?? { name: '', category: 'partTime', owner: 0, amount: null, first: plan.retirementYear, last: null, cola: false, tax: 'ordinary', on: true };
     App.drawer({
       title: isNew ? 'Add income' : it.name,
       fields: [
@@ -820,7 +820,7 @@
         { key: 'amount', label: 'Amount a year', type: 'money', value: it.amount, help: 'In today’s dollars. For a pension or annuity, what its first year will pay.' },
         { key: 'first', label: 'First year', type: 'year', value: it.first },
         { key: 'last', label: 'Last year', type: 'year', value: it.last, help: 'Leave empty for the end of the plan.', show: (v) => v.category !== 'oneTime' },
-        { key: 'increase', label: 'Yearly increase, percent', type: 'number', value: it.increase, show: (v) => ['pension', 'annuity'].includes(v.category) },
+        { key: 'cola', label: 'Cost of living adjustment (COLA): it rises with inflation', type: 'checkbox', value: !!it.cola, show: (v) => ['pension', 'annuity'].includes(v.category) },
         { key: 'survivorSharePercent', label: 'Share that continues to the survivor, percent', type: 'number', value: it.survivorSharePercent ?? 50, help: 'How much your spouse would keep receiving.', show: (v) => ['pension', 'annuity'].includes(v.category) },
         { key: 'tax', label: 'Taxed as', type: 'select', value: it.tax, options: [['ordinary', 'Ordinary income'], ['taxFree', 'Tax-free']] },
         { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: it.on, help: LEAVE_OUT_HELP },
@@ -834,7 +834,7 @@
         const survives = ['pension', 'annuity'].includes(v.category);
         const share = v.survivorSharePercent;
         if (survives && !(share !== null && share >= 0 && share <= 100)) return 'Type a share from 0 to 100.';
-        const next = { ...v, owner: v.owner === 'joint' ? 'joint' : Number(v.owner), survivorSharePercent: survives ? share : null, linkedHome: (v.category === 'rent' && v.linkedHome) || null };
+        const next = { ...v, owner: v.owner === 'joint' ? 'joint' : Number(v.owner), survivorSharePercent: survives ? share : null, cola: survives && v.cola, linkedHome: (v.category === 'rent' && v.linkedHome) || null };
         if (isNew) plan.income.push({ id: plan.nextId(), ...next });
         else Object.assign(it, next);
         touch();
