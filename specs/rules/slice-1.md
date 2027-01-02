@@ -1,6 +1,6 @@
 # Calculation rules, slice 1
 
-**Status:** Draft, waiting for approval. Based on PRD version 1.24. No questions are open.
+**Status:** Approved. Based on PRD version 1.24. No questions are open.
 
 This says exactly how slice 1 calculates, so that the app and every test calculator give the same answer. The aim is an answer that is right in direction, not exact to the dollar.
 
@@ -86,7 +86,7 @@ Required withdrawals, Roth conversions and tax have a place in the CAL-01 order.
 ### CAL-34 Timeline
 
 - Year *n* is `startYear` + *n*. Age = year − birth year, all year.
-- A first or last year is included in full. There are two exceptions: pay stops in the retirement year, and a mortgage stops in the home's sale year.
+- A first or last year is included in full. There are three exceptions: pay stops in the retirement year, and a home's mortgage and the rent linked to it stop in its sale year.
 - In slice 1, the start year doesn't move after it is saved.
 
 *Example: in a plan from 2027 to 2068, N is 41 and there are 42 yearly rows. Alex, born 1970, is 57 in the first and 98 in the last.*
