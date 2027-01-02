@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.23, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.24, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
