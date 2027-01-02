@@ -109,7 +109,7 @@
     const ages = App.names(plan).map((name) => `${esc(name)}’s`).join(' and ');
     return `
       <section class="panel main-chart" data-testid="main-chart-panel" aria-label="Money in, spending and savings">
-        <button type="button" class="legend-button" data-action="legend-open" data-testid="legend-button" aria-expanded="${!!App.ui.legendOpen}" aria-controls="main-legend">Show or hide items${hidden ? ` (${hidden} hidden)` : ''}</button>
+        <button type="button" class="legend-button" data-action="legend-open" data-testid="legend-button" aria-expanded="${!!App.ui.legendOpen}" aria-controls="main-legend">What the colors mean${hidden ? ` (${hidden} hidden)` : ''}</button>
         <div id="main-legend" class="legend toggles${App.ui.legendOpen ? ' open' : ''}" role="group" aria-label="Show or hide" data-testid="main-legend">
           ${data.sources.map((s) => item(s.key, s.name, s.color, s.hatch ? 'hatch' : 'block')).join('')}
           ${item('planned', 'Planned spending', INK, '')}
