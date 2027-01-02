@@ -4,7 +4,8 @@
 - Never build or specify anything from the backlog file.
 - Then use specs/INDEX.md. Load only the files you need.
 - Work only on the slice named in the task.
-- Don't change the PRD. If it's unclear or wrong, add a question to product/open-questions.md and ask. Don't resolve it yourself.
+- Don't change the PRD unless the task says so. If it's unclear or wrong, add a question to product/open-questions.md and ask. Don't resolve it yourself.
+- When I say "tweak mode" or "finish", follow docs/tweak-mode.md.
 - Use the PRD's IDs (such as SET-07) in every spec, scenario and test.
 - Use fictional data only. Describe features generally, never as one person's situation.
 - Never include Social Security numbers, account numbers, or bank names, even as examples.
