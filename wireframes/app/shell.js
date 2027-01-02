@@ -26,6 +26,13 @@
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>';
 
   const SUCCESS_HELP = 'The share of 1,000 simulated markets in which your savings last the whole plan.';
+  /** The three results and their limits, as Assumptions has them now (RDY-01). */
+  function limitsHelp() {
+    const ready = App.setting('readyOdds');
+    const close = ready - App.setting('closeMargin');
+    const between = close < ready ? ` Close is ${close}% to ${ready - 1}%.` : '';
+    return `Ready is ${ready}% or more.${between} Not yet is below ${close}%.`;
+  }
   // "What can we enjoy?" is gray until the plan is Ready (NAV-01).
   const canEnjoy = () => App.results().sample.result === 'Ready';
   const NOT_YET = 'Opens when your plan is Ready.';
@@ -50,7 +57,7 @@
           <span><span data-testid="result-saved"${App.unkept() ? '' : ' hidden'}>Saved plan · </span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${App.rate(successRatePercent)}</span>
             <button type="button" class="help-mark" data-action="success-help" aria-expanded="${!!App.ui.successHelp}" aria-label="What success rate means" data-testid="success-help-button">?</button></span>
           <span data-testid="result-poor">${App.poorLine(plan)}</span>
-          <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${help}</span>
+          <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${help} ${limitsHelp()}</span>
           ${note ? `<span class="dirty" data-testid="result-note">${note}</span>` : ''}
         </div>
       </div>`;
