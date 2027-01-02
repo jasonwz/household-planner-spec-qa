@@ -816,6 +816,7 @@
         { key: 'first', label: 'First year', type: 'year', value: it.first },
         { key: 'last', label: 'Last year', type: 'year', value: it.last, help: 'Leave empty for the end of the plan.', show: (v) => v.category !== 'oneTime' },
         { key: 'increase', label: 'Yearly increase, percent', type: 'number', value: it.increase, show: (v) => ['pension', 'annuity'].includes(v.category) },
+        { key: 'survivorSharePercent', label: 'Share that continues to the survivor, percent', type: 'number', value: it.survivorSharePercent ?? 50, help: 'How much your spouse would keep receiving.', show: (v) => ['pension', 'annuity'].includes(v.category) },
         { key: 'tax', label: 'Taxed as', type: 'select', value: it.tax, options: [['ordinary', 'Ordinary income'], ['taxFree', 'Tax-free']] },
         { key: 'on', label: 'Count this in the plan', type: 'checkbox', value: it.on, help: LEAVE_OUT_HELP },
       ],
@@ -825,7 +826,10 @@
         if (!v.first) return 'Type the first year.';
         if (v.last && v.last < v.first) return 'The last year can’t come before the first.';
         if (v.owner === 'joint' && ['partTime', 'pension', 'annuity'].includes(v.category)) return 'Choose whose it is.';
-        const next = { ...v, owner: v.owner === 'joint' ? 'joint' : Number(v.owner) };
+        const survives = ['pension', 'annuity'].includes(v.category);
+        const share = v.survivorSharePercent;
+        if (survives && !(share !== null && share >= 0 && share <= 100)) return 'Type a share from 0 to 100.';
+        const next = { ...v, owner: v.owner === 'joint' ? 'joint' : Number(v.owner), survivorSharePercent: survives ? share : null };
         if (isNew) plan.income.push({ id: plan.nextId(), ...next });
         else Object.assign(it, next);
         touch();
