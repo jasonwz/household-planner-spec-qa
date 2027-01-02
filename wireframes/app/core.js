@@ -252,5 +252,5 @@ App.switches = () => `
 
 App.screenHead = (title, extra = '') => `<div class="screen-head"><h1 data-testid="screen-title">${title}</h1>${extra}</div>`;
 
-App.firstLook = (plan) => `<p class="first-look" data-testid="first-look-label">First look: before tax and health subsidies, likely too high.${
+App.firstLook = (plan) => `<p class="first-look" data-testid="first-look-label">Doesn’t include income tax or health subsidies yet, so the real success rate is likely lower.${
   plan.fromQuickStart ? ' Add your details to sharpen this.' : ''}</p>`;
