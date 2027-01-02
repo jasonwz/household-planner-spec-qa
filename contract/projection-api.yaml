@@ -3,7 +3,7 @@ info:
   title: Household Financial Planner projection API
   version: 0.1.0
   description: |
-    Approved. Based on PRD version 1.24, slice 1 only.
+    Approved. Based on PRD version 1.25, slice 1 only.
 
     One request holds a household. One response holds its results. Nothing is saved.
     The calculation is in specs/rules/slice-1.md. Field names follow specs/data-model.md.

@@ -1,6 +1,6 @@
 # Every screen, and Sign-in
 
-Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-questions.md](../../product/open-questions.md). `{ }` in a test id is a placeholder.
+Based on PRD version 1.25. `{ }` in a test id is a placeholder.
 
 ## Match
 
@@ -14,8 +14,15 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 - SEC-01: empty passcode: “Type the passcode.” `sign-in-error`
 - SEC-06: wrong passcode: “That passcode isn’t right. Try again.” `sign-in-error`
 - SEC-06: too many tries: “Too many tries. Wait a few minutes, then try again.” The box and button are off. `sign-in-error`
-- SEC-05: Sign-in says “Fictional households only”. `fictional-notice`. Other pages: Open: Q-104
-- SEC-04: notice `advice-notice` on Sign-in, and `educational-notice` at the foot of every page.
+- SEC-06: an expired sign-in returns to Sign-in.
+- SEC-05: “Fictional households only” (`fictional-notice`).
+- SEC-04: notice `advice-notice` on Sign-in.
+
+## Footer
+
+- SEC-05: every page says “Fictional households only” at its foot (`fictional-notice`), beside the notice. On Sign-in, the line in its panel is enough. (The mockup has it only there.)
+- SEC-04: the educational notice (`educational-notice`).
+- SEC-07: “Results are estimates.” (`estimate-notice`). (Not in the mockup.)
 
 ## Header and menu
 
@@ -31,23 +38,30 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 
 - NAV-04: `result-bar` shows `result-status`, `result-works` and `result-poor`, for the saved plan.
 - NAV-04: “Saved plan ·” (`result-saved`) shows only while Dream bigger or What if? holds changes that aren’t kept.
-- NAV-04: it updates when a saved input changes, and says so while it is working. Words and test id: Open: Q-105
+- NAV-04: it updates when a saved input changes.
 - RDY-07: if Ready, `result-poor` says “Your savings last the whole plan, even in a poor market.”
-- RDY-07: if not: “Poor market: savings run out when {older spouse} is about {age}. The plan goes to {age}.” or “Poor market: savings run out in the plan’s last year.”
-- RDY-07: the legacy not met, and ages in the last year: Open: Q-106
+- RDY-07: if not: “Poor market: savings run out when {older spouse} is about {age}. The plan goes to {age}.”
+- RDY-07: if that is the plan’s last year: “Poor market: savings run out in the plan’s last year, when {older spouse} is about {age}.” (The mockup leaves out the age.)
+- RDY-07: if everything is paid but the legacy isn’t met: “Poor market: everything is paid, but less is left than you plan to leave behind.”
 - RDY-05: `success-help-button` (?) shows and hides `success-help`: “The share of 1,000 simulated markets in which your savings last the whole plan. Ready is 85% or more. Almost ready is 75% to 84%. Not yet is below 75%.”
 - RDY-05: with a legacy, the first sentence ends “and leave what you plan to leave behind.” Limits come from Assumptions.
 - RDY-01: a couple whose retirement year is before the start year see On track, Almost on track and Off track, in the help too.
-- SEC-07: the success rate is rounded down to a whole percent. At 100%: Open: Q-107
+- SEC-07: the success rate is rounded down to a whole percent. A 100% shows as “over 99%”, here and everywhere else.
+
+## Calculating and failures
+
+- NAV-04: while results are worked out, the last ones stay and “Working…” (`working`) shows where they will change. With none yet, it shows where they will be. (Not in the mockup.)
+- CMP-01: `run-simulations` and `dream-run-simulations` are off until the work is done.
+- NAV-04: if a calculation, save or export fails: “That didn’t work.” (`failed`) with “Try again” (`try-again`). (Not in the mockup.)
 
 ## Switches and amounts
 
-- ENJ-07: `market-poor`, `market-average`, `market-strong`. Opens on Poor and stays as set from screen to screen. The steady return shows beside it: “4.0% a year, before inflation”. `steady-return`
+- ENJ-07: `market-poor`, `market-average`, `market-strong`. Opens on Poor and stays as set from screen to screen.
+- ENJ-07: on Overview and Year by year, beside the switch: “For your plan, like earning 4.0% every year, before inflation.” (`steady-return`), with the chosen market’s return. Not on What if?. (The mockup’s words differ.)
 - ENJ-08: `dollars-today`, `dollars-future`. Opens on today’s dollars and stays as set. Not on What if?, which is always today’s.
 - ENJ-08: `period-monthly`, `period-yearly`. Opens on yearly. Only on What can we enjoy?.
-- ENJ-08: switches change results only, every number at once. Balances and goals are never divided by 12.
-- ENJ-08: rounding. Open: Q-109
-- SEC-07: results are labeled as estimates. Where: Open: Q-108
+- ENJ-08: switches change results only, every number at once, except [Room left](what-can-we-enjoy.md). Balances and goals are never divided by 12.
+- SEC-07: on results, yearly amounts are to the nearest $1,000, monthly amounts and each partner’s health costs to the nearest $100, and home sale steps to the dollar.
 
 ## Side panel and messages
 
@@ -55,7 +69,8 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 - NAV-03: `edit-save` checks and saves. `edit-cancel`, Escape or a click outside closes and drops what was typed. `edit-remove`, where shown, removes at once without asking.
 - SET-15: a field that needs a number and has something else: “Type a number for “{field label}.”” `edit-error`
 - SEC-02: text boxes take up to 60 characters. Nothing asks for Social Security numbers, account numbers or bank names.
-- SEC-02: messages the mockup doesn’t have: Open: Q-111
+- SEC-02: a name that looks like a Social Security or account number is refused: “Leave out Social Security and account numbers.” (Not in the mockup.)
+- NAV-03: a refused entry says why in one sentence under its box.
 - NAV-03: a short message (`toast`) confirms an action and goes away after 5 seconds.
 
 ## Phone

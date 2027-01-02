@@ -1,6 +1,6 @@
 # Charts on Overview
 
-Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-questions.md](../../product/open-questions.md). `{ }` in a test id is a placeholder. The What if? chart is in [what-if.md](what-if.md).
+Based on PRD version 1.25. `{ }` in a test id is a placeholder. The What if? chart is in [what-if.md](what-if.md).
 
 ## Match
 
@@ -11,10 +11,11 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 - ENJ-05: `main-chart-panel`, `main-chart`, `main-svg`. No chart title, axis titles, goal icons, labels over bars or extra.
 - ENJ-05: right axis: yearly bars of income by source, and the planned spending line (`line-planned`). Left axis: savings (`line-savings`). Always yearly.
 - ENJ-05: `main-legend`, `legend-{key}` for each source, `legend-planned`, `legend-savings` (“Savings (left axis)”). Each hides or shows its series, and both axes refit.
-- ENJ-05: only sources the plan has are listed. Keys in the mockup: `socialSecurity`, the account types (`cash`, `taxable`, `preTax`, `roth`, `hsa`) and `short`. Other sources: Open: Q-123
+- ENJ-05: only sources the plan has are listed. Keys: `socialSecurity`, `pensionOrAnnuity`, `partTime`, `rent`, `oneTime`, `homeSale` (the names in `contract/projection-api.yaml`), the account types (`cash`, `taxable`, `preTax`, `roth`, `hsa`) and `short`.
+- ENJ-05: “Pension or annuity”, “Part-time work”, “Rent”, “One-time money” and “Home sale” each have a color no other series uses. (Not in the mockup.)
 - ENJ-05: point at or tap a year, or use left, right, Home and End; Escape closes. `main-numbers`: `number-year`, `number-{key}`, `number-planned`, `number-savings`, `number-cause` (each goal with its price, and care).
 - ENJ-05: working years show savings, goals, one-time money and home sale cash only, with no spending line.
-- RDY-07: the year savings run out is marked (`mark-short`), and spending not covered is hatched. From which year: Open: Q-124
+- RDY-07: the year savings run out is marked (`mark-short`). Spending not covered is hatched from that year on.
 - ENJ-05: phases are marked by name, or by number with `main-phase-key` where a name doesn’t fit.
 - ENJ-05: `main-note` says the ages are under each year.
 - ENJ-05: a screen reader gets a description with the years, the market and whether savings run out.
@@ -22,7 +23,8 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 ## Major events
 
 - ENJ-05: lettered under the chart (`marker-{year}`) and listed (`main-events`, `event-{year}`). Same year, same letter.
-- ENJ-05: “Both retired”; Social Security starts (at each claiming age); pension, annuity, rent or part-time work starts or ends; Medicare starts; last mortgage payment; home sold; long-term care starts.
+- ENJ-05: “Both retired”; Social Security starts; pension, annuity, rent or part-time work starts or ends; Medicare starts; last mortgage payment; home sold; long-term care starts.
+- CAL-04: each person’s Social Security starts at their claiming age or in the retirement year, whichever is later.
 - ENJ-05: goals, one-time income, new phases and savings running out aren’t events.
 
 ## Savings by account type
@@ -41,7 +43,7 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 
 ## While calculating
 
-- ENJ-05: what the charts show while results are worked out: Open: Q-105
+- ENJ-05: the charts keep the last results, with “Working…”, as on [every screen](every-screen.md).
 
 ## Phone
 

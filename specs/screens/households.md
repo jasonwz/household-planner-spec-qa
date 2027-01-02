@@ -1,6 +1,6 @@
 # Households
 
-Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-questions.md](../../product/open-questions.md). `{ }` in a test id is a placeholder.
+Based on PRD version 1.25. `{ }` in a test id is a placeholder.
 
 ## Match
 
@@ -30,10 +30,11 @@ Based on PRD version 1.24. `Open: Q-n` means the point isn't settled: see [open-
 
 - SEC-03: renaming to nothing: “Type a name.” `edit-error`
 - SEC-03: a name is 1 to 60 characters.
+- SEC-02: a name that looks like a Social Security or account number is refused, as on [every screen](every-screen.md).
 
 ## While calculating
 
-- NAV-04: how a result shows before it is worked out: Open: Q-105
+- NAV-04: `household-result-{id}` keeps the last result, with “Working…” while it is worked out. A failure shows as on [every screen](every-screen.md).
 
 ## Phone
 
