@@ -277,6 +277,7 @@ button.line { border: 0; border-radius: 0; color: var(--ink); background: none; 
 button.line:hover { background: var(--accent-soft); }
 .line .what { min-width: 0; }
 .line .what small { display: block; color: var(--soft); font-size: 0.8rem; }
+.line .care-today { display: block; }
 .line .how { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .line .edit { color: var(--accent); font-size: 1.2rem; }
 .add { border-style: dashed; margin: 0.3rem 0; }
@@ -380,6 +381,14 @@ button.line:hover { background: var(--accent-soft); }
 .column-picker button.has-change::after { content: "●"; color: #c27c0e; }
 .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; align-items: center; }
 .run-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.run-row.end { justify-content: flex-end; margin-top: 0.35rem; }
+/* Dream bigger: the title and "Run simulations" stay under the header while its inputs scroll. */
+.dream { scroll-margin-top: var(--header-h, 0px); }
+@media (min-height: 36rem) {
+  .dream .run-row { position: sticky; top: var(--header-h, 0px); z-index: 6; background: var(--card);
+    margin: -0.75rem -0.9rem 0; padding: 0.4rem 0.9rem; border-bottom: 1px solid var(--line); border-radius: 0.7rem 0.7rem 0 0; }
+  .dream .run-row h2 { margin: 0; }
+}
 .year-buttons { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .year-buttons button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .year-buttons button.changed[aria-pressed="true"] { background: #7a4d00; border-color: #7a4d00; color: #fff; }
@@ -505,9 +514,11 @@ dialog::backdrop { background: rgb(23 38 43 / 0.35); }
 dialog form { padding: 0.9rem 1rem 1.5rem; }
 dialog .field { margin: 0.6rem 0; }
 dialog .field input[type="text"]:not(.money), dialog .field select { width: 100%; }
-dialog .field.check { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 0.5rem; }
-dialog .field.check label { font-weight: 400; }
+dialog .field.check { display: flex; flex-wrap: wrap; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 0 0.5rem; }
+dialog .field.check label { flex: 1 1 0; font-weight: 400; }
 dialog .field.check input { flex: none; margin-top: 0.15rem; }
+/* Its help goes on a line of its own, under the checkbox and its label. */
+dialog .field.check .help { flex-basis: 100%; }
 .remove { margin-left: auto; border-color: var(--bad); color: var(--bad); }
 .danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (max-width: 34rem) {

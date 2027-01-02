@@ -58,7 +58,7 @@
       return r.poor.year === plan.sample.planLastYear ? 'Savings run out in the plan’s last year' : `Savings run out at about ${r.poor.ages[older]}`;
     };
     const rows = [
-      ['result', 'Result', (r) => r.result],
+      ['result', 'Result', (r) => App.resultText(r.result)],
       ['works', 'Success rate', (r) => App.rate(r.rate)],
       ['poor', 'Poor market', poor],
     ];
@@ -108,10 +108,7 @@
 
     return `
       ${App.benefitAsk(App.plan())}
-      <div class="run-row">
-        <h3 id="retire-heading">Retirement year</h3>
-        <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>
-      </div>
+      <h3 id="retire-heading">Retirement year</h3>
       <div class="year-buttons" role="group" aria-labelledby="retire-heading" data-testid="adjust-retire">
         ${years.map((y) => `<button type="button" class="${y === retire && tried.changed('retire') ? 'changed' : ''}" data-action="whatif-retire" data-value="${y}" data-testid="adjust-retire-${y}" aria-pressed="${y === retire}">${y}</button>`).join('')}
       </div>
@@ -149,6 +146,9 @@
         </section>
         <section class="panel whatif-results" data-pinned data-testid="whatif-results">
           <div id="key-numbers" aria-live="polite">${comparison(tried)}</div>
+          <div class="run-row end">
+            <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>
+          </div>
         </section>
       </div>
       <section class="panel adjustments" data-testid="adjustments">
@@ -221,7 +221,7 @@
     const groups = [
       ['Money in', 'in', [...sources, ...(sources.length > 1 ? [['money-in', 'Total', read('totalMoneyIn')]] : [])]],
       ['Money out', 'out', [
-        ['baseline', 'Baseline*', read('baselineSpending')],
+        ['baseline', 'Essentials*', read('baselineSpending')],
         ['lifestyle', 'Lifestyle', read('lifestyleSpending')],
         ['health', 'Health', read('healthCost')],
         ['large', 'Goals', read('largeExpenses')],
@@ -230,7 +230,7 @@
       ['Withdrawal', 'withdrawal', [
         ['withdrawals', 'Total', read('totalWithdrawals')],
         ['rate', 'Rate', (row) => row.withdrawalRatePercent, (v) => `${v.toFixed(1)}%`],
-        ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Not covered', read('shortfall')]] : []),
+        ...(rows.some((row) => row.shortfall[d] > 0) ? [['shortfall', 'Shortfall', read('shortfall')]] : []),
       ]],
       ['Ending balance', 'save', [['total', 'Total', read('totalBalance')]]],
       ['Withdrawal by account type', 'details', held.map(([key, label]) => [`from-${key}`, label, (row) => row.withdrawalsBySource[key][d], money, key])],
@@ -272,7 +272,7 @@
           <tbody>${body.join('')}</tbody>
         </table>
       </div>
-      <p class="help" data-testid="baseline-footnote">* Baseline includes mortgage and care.</p>
+      <p class="help" data-testid="baseline-footnote">* Essentials include mortgage and care.</p>
       <div class="actions"><button type="button" data-action="export" data-testid="export-csv">Export to CSV</button></div>`;
   }
 

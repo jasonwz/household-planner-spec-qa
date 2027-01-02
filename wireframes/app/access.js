@@ -92,7 +92,7 @@
             ? `<small data-testid="household-sample-results-${id}">Alex and Sam’s sample results, not yours</small>`
             : !plan.stub && App.edited(plan) ? `<small data-testid="household-stale-${id}">Sample results, before your changes</small>` : ''}
         </div>
-        <p class="verdict ${App.verdictClass(result)}" data-testid="household-result-${id}"><strong>${result}</strong> Success rate ${App.rate(rate)}</p>
+        <p class="verdict ${App.verdictClass(result)}" data-testid="household-result-${id}"><strong>${App.resultText(result, plan)}</strong> Success rate ${App.rate(rate)}</p>
         <div class="row-actions">
           ${button('household-open', 'Open', ' class="primary"')}
           ${button('household-rename', 'Rename')}

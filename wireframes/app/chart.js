@@ -78,8 +78,15 @@
       const text = make('text', { x: (x1 + x2) / 2, y: 12, 'text-anchor': 'middle', class: 'strong' }, svg, band.name);
       labels.push({ text, room: x2 - x1 - 6, number: i + 1 });
     });
-    if (labels.some((l) => l.text.getComputedTextLength() > l.room)) {
+    const numbered = labels.some((l) => l.text.getComputedTextLength() > l.room);
+    if (numbered) {
       for (const l of labels) l.text.textContent = l.number;
+      // Below the chart, which number is which phase.
+      const key = document.createElement('p');
+      key.className = 'help';
+      key.dataset.testid = `${spec.testid}-phase-key`;
+      key.textContent = `Phases: ${spec.bands.map((band, i) => `${i + 1} ${band.name}`).join(' · ')}`;
+      box.append(key);
     }
 
     for (const tick of ticks) {
