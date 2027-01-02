@@ -277,6 +277,7 @@ button.line { border: 0; border-radius: 0; color: var(--ink); background: none; 
 button.line:hover { background: var(--accent-soft); }
 .line .what { min-width: 0; }
 .line .what small { display: block; color: var(--soft); font-size: 0.8rem; }
+.line .care-today { display: block; }
 .line .how { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .line .edit { color: var(--accent); font-size: 1.2rem; }
 .add { border-style: dashed; margin: 0.3rem 0; }

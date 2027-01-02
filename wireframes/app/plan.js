@@ -876,6 +876,34 @@
     return `${price} ${careYearsText(plan, care.years)}`;
   }
 
+  /**
+   * The first year of care's cost in today's dollars (SET-13). An unchanged sample entry reads it from the
+   * file, so that it matches Year by year. A changed one is worked out. null when there is no cost to use.
+   */
+  function careToday(plan, i) {
+    const care = plan.care[i];
+    const first = Math.max(plan.retirementYear, plan.lastYear - care.years + 1);
+    const { sample } = plan;
+    const made = sample.ourPlan.care;
+    const unchanged = sample.ourPlan.careDefault.endsWith(sample.name.split(' and ')[i]) &&
+      care.type === 'assistedLiving' && !care.state && care.ownCost === null &&
+      care.years === made.lastYear - made.firstYear + 1 && first === made.firstYear;
+    const read = unchanged ? sample.markets.average.rows.find((row) => row.year === first)?.careCost.today : null;
+    if (read) return { year: first, amount: read };
+    // State costs aren't in the mockup, so a state without an amount of their own has none to work from.
+    const cost = care.ownCost ?? (care.state ? null : careType(care.type)[2]);
+    if (cost === null) return null;
+    const rise = (key) => (1 + App.setting(key) / 100) ** (first - plan.startYear);
+    return { year: first, amount: Math.round((cost * rise('healthInflation')) / rise('generalInflation') / 1000) * 1000 };
+  }
+
+  function careTodayText(plan, i) {
+    const found = careToday(plan, i);
+    if (!found) return '';
+    const why = App.setting('healthInflation') > App.setting('generalInflation') ? ', because care costs rise faster than other prices' : '';
+    return `<span class="care-today" data-testid="care-today-${i + 1}">In ${found.year}, that’s like paying about ${money(found.amount)} a year today${why}.</span>`;
+  }
+
   /** Where the health estimate comes from, for each partner (SET-12). Every figure is read from the file. */
   function healthTable(plan) {
     const breakdown = plan.sample.ourPlan.healthBreakdown;
@@ -911,7 +939,7 @@
       ${lines('health-list', plan.care.map((care, i) => line({
         testid: i === younger ? 'long-term-care' : 'long-term-care-other', action: 'edit-care', id: i,
         title: `Long-term care for ${esc(plan.people[i].name)}`,
-        detail: care.on ? careDetail(plan, care) : 'Not planned',
+        detail: care.on ? `${careDetail(plan, care)}${careTodayText(plan, i)}` : 'Not planned',
         tags: care.on && !care.confirmed ? App.tag() : '', value: care.on ? 'On' : 'Off',
       })))}
       <table class="estimate-table narrow" data-testid="care-costs">
