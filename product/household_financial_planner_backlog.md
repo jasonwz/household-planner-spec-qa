@@ -39,6 +39,7 @@ Part A was considered for Release 1 and moved later, with the reason. Part B com
 | A starting age for long-term care | Care comes at the end of the plan, as professional tools do by default | Couples want to test care earlier in life |
 | Several named scenarios | One adjusted version, plus saved copies, covers the need | Users keep many copies |
 | Plan import and export as a file | Saved households and duplicates cover the need | Moving plans between systems |
+| An admin screen to upload a new year's official figures, with checks and an approval | Figures change once a year, and a reviewed change covers that (ADM-02) | Someone who doesn't work in the repo needs to add a year's figures |
 | Unused fields for later features (lots, yields, buckets, Roth tranches, ladders, dated state tax) | Easier to add with the feature than to maintain unused | Each feature is built |
 
 ---
