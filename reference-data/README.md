@@ -21,7 +21,7 @@ A plan uses the folder for its start year (ADM-02). Each folder, such as `2027/`
 | `tableYear` | The table's own year, which can be earlier than the plan year |
 | `publisher`, `url` | Who published it, and the link |
 | `dateRead` | The day the numbers were copied from the source |
-| `rows` | The numbers, as the source prints them. Dollar amounts are not rounded further |
+| `rows` | The numbers, as the source prints them. Dollar amounts are not rounded further. The app rounds care costs to $1,000 when it uses them (PRD section 8) |
 | `notInSource` | Figures the source doesn't give, such as `AK.nursingHomePrivate`. Their value is `null`. Only state care costs can be listed |
 
 Copy every number from the source. Never use one from memory or fill a gap with an estimate. `npm run check` fails if a table is missing its year, source or a row.

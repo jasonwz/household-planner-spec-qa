@@ -171,9 +171,9 @@ A household has two records, one for each person (SET-13). Care comes in the las
 | `person` | ref | A person. No two records name the same one | created with the person | 1 | SET-13, section 10 |
 | `on` | boolean | | true for the younger spouse, false for the other. If born the same year, the second person listed counts as younger | 1 | SET-13, section 8; tie Added |
 | `careType` | choice | `inHome`, `assistedLiving`, `nursingHomeShared`, `nursingHomePrivate` | `assistedLiving` | 1 | SET-13, section 8 |
-| `state` | choice | Two-letter code, 50 states and DC, where they expect care. Empty means the national cost | none (national) | 1 | SET-13, section 10 |
+| `state` | choice | Two-letter code, 50 states and DC, where they expect care. Empty means the national cost, which is also used where the survey has no figure for the state and type of care | none (national) | 1 | SET-13, section 10 |
 | `years` | integer | 1 to 10 | `careYears` in Assumptions (3) | 1 | SET-13, section 8 |
-| `ownYearlyCost` | money | Dollars of the start year. Empty means use the survey cost for the type and state | none | 1 | SET-13, section 10 |
+| `ownYearlyCost` | money | Dollars of the start year. Empty means use the survey cost for the type and state, rounded to $1,000 (section 8) | none | 1 | SET-13, section 10 |
 
 The yearly cost is raised by health inflation. Years before `retirementYear` are not counted. If both partners have care, the costs overlap and add up (CAL-39).
 
