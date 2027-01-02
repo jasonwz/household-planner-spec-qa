@@ -221,7 +221,7 @@
     const groups = [
       ['Money in', 'in', [...sources, ...(sources.length > 1 ? [['money-in', 'Total', read('totalMoneyIn')]] : [])]],
       ['Money out', 'out', [
-        ['baseline', 'Baseline*', read('baselineSpending')],
+        ['baseline', 'Essentials*', read('baselineSpending')],
         ['lifestyle', 'Lifestyle', read('lifestyleSpending')],
         ['health', 'Health', read('healthCost')],
         ['large', 'Goals', read('largeExpenses')],
@@ -272,7 +272,7 @@
           <tbody>${body.join('')}</tbody>
         </table>
       </div>
-      <p class="help" data-testid="baseline-footnote">* Baseline includes mortgage and care.</p>
+      <p class="help" data-testid="baseline-footnote">* Essentials include mortgage and care.</p>
       <div class="actions"><button type="button" data-action="export" data-testid="export-csv">Export to CSV</button></div>`;
   }
 

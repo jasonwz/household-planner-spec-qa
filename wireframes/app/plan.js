@@ -535,7 +535,7 @@
         <thead><tr><td></td>${spans.map((s, i) => `
           <th scope="col" data-col="${i}" data-testid="${prefix}spend-head-${i + 1}">${esc(s.phase.name)}<small>${App.phaseYears(plan, s)}</small></th>`).join('')}</tr></thead>
         <tbody>
-          ${row('baseline', 'Baseline')}
+          ${row('baseline', 'Essentials')}
           ${row('lifestyle', 'Lifestyle')}
           <tr class="total"><th scope="row">Total</th>${spans.map((s, i) => `<td data-col="${i}" data-total="${i}" data-testid="${prefix}total-${i + 1}">${total(s, i)}</td>`).join('')}</tr>
         </tbody>
@@ -562,6 +562,7 @@
       total: (s) => shownTotal(s.phase),
     });
     return `${table}
+      <p class="help" data-testid="spending-meaning">Essentials are must-have spending. Lifestyle is everything you’d like on top. The mortgage, health and care costs are added separately.</p>
       <div id="phase-checks">${phaseChecks(plan)}</div>
       <details data-testid="did-you-include">
         <summary data-testid="did-you-include-toggle">Did you include?</summary>
@@ -579,7 +580,7 @@
 
   /** A goal's schedule, also shown in What if? (CMP-02). */
   App.goalSchedule = (goal, first = goal.first) =>
-    `${goal.label} · ${goal.every ? `every ${goal.every} years, ${first} to ${goal.last ?? 'the end of the plan'}` : `once, in ${first}`}`;
+    `${goal.label === 'baseline' ? 'essentials' : goal.label} · ${goal.every ? `every ${goal.every} years, ${first} to ${goal.last ?? 'the end of the plan'}` : `once, in ${first}`}`;
 
   function goals(plan) {
     return `
@@ -648,7 +649,7 @@
       fields: [
         { key: 'name', label: 'Name', type: 'text', value: e.name },
         { key: 'amount', label: 'Amount each time, in today’s dollars', type: 'money', value: e.amount },
-        { key: 'label', label: 'Label', type: 'select', value: e.label, options: [['baseline', 'Baseline'], ['lifestyle', 'Lifestyle']] },
+        { key: 'label', label: 'Label', type: 'select', value: e.label, options: [['baseline', 'Essentials'], ['lifestyle', 'Lifestyle']] },
         { key: 'first', label: 'First year', type: 'year', value: e.first },
         { key: 'every', label: 'Repeats every this many years', type: 'number', value: e.every, help: 'Leave empty if it happens once.' },
         { key: 'last', label: 'Last year', type: 'year', value: e.last, help: 'Leave empty to repeat to the end of the plan.', show: (v) => !!v.every },
@@ -694,7 +695,7 @@
         value: h.value === null ? '' : money(h.value),
       })))}
       ${addButton('add-home', 'Add a home', 'add-home', plan.homes.length >= 2)}
-      <p class="help">A home you haven’t planned to sell never counts toward being ready. If selling changes what you spend, start a phase that year and change its baseline. A next home bought with cash is a goal.</p>`;
+      <p class="help">A home you haven’t planned to sell never counts toward being ready. If selling changes what you spend, start a phase that year and change its essentials. A next home bought with cash is a goal.</p>`;
   }
 
   /** CAL-37, step by step, for what is in the drawer now. */
@@ -1249,7 +1250,7 @@
     const draft = App.draft.plan;
     const blank = draft.phases[0].baseline === null || draft.phases[0].lifestyle === null;
     if (STEPS[step] === 'spending' && blank) {
-      document.getElementById('quick-error').textContent = 'Type the first phase’s baseline and lifestyle, or choose Skip.';
+      document.getElementById('quick-error').textContent = 'Type the first phase’s essentials and lifestyle, or choose Skip.';
       return;
     }
     if (STEPS[step + 1]) {
