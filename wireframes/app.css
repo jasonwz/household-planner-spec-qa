@@ -514,9 +514,11 @@ dialog::backdrop { background: rgb(23 38 43 / 0.35); }
 dialog form { padding: 0.9rem 1rem 1.5rem; }
 dialog .field { margin: 0.6rem 0; }
 dialog .field input[type="text"]:not(.money), dialog .field select { width: 100%; }
-dialog .field.check { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 0.5rem; }
-dialog .field.check label { font-weight: 400; }
+dialog .field.check { display: flex; flex-wrap: wrap; flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 0 0.5rem; }
+dialog .field.check label { flex: 1 1 0; font-weight: 400; }
 dialog .field.check input { flex: none; margin-top: 0.15rem; }
+/* Its help goes on a line of its own, under the checkbox and its label. */
+dialog .field.check .help { flex-basis: 100%; }
 .remove { margin-left: auto; border-color: var(--bad); color: var(--bad); }
 .danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (max-width: 34rem) {
