@@ -77,10 +77,10 @@
       one('bufferYears', 'Spending buffer in cash and bonds', 4, years, 'CFP case studies (4 to 5 years), tested with our own simulation.', [1, 50], whole),
     ]],
     ['readiness', 'Readiness and how long plans run', [
-      one('readyOdds', 'Ready: success rate of at least', 85, percent, 'Product decision. The poor market follows this limit.', [0, 100]),
-      one('closeMargin', 'Close: within this far of the limit', 10, (v) => `${v} points`, 'Product requirement RDY-01.', [0, 100]),
+      one('readyOdds', 'Ready: success rate of at least', 85, percent, 'Our own choice. The poor market shown uses the same limit.', [0, 100]),
+      one('closeMargin', 'Close: within this far of the limit', 10, (v) => `${v} points`, 'Our own choice.', [0, 100]),
       one('horizonChance', 'Share of couples whose money would need to last longer than the plan', 10, percent, 'Starting value.', [1, 100]),
-      one('minimumYears', 'Shortest plan', 5, (v) => `${years(v)} ahead`, 'Product requirement RDY-02.', [1, 30], whole),
+      one('minimumYears', 'Shortest plan', 5, (v) => `${years(v)} ahead`, 'Our own choice.', [1, 30], whole),
     ]],
     ['phases', 'Phases and extra spending', [
       phase('phase1', 'First suggested phase', 'Active years', 74, (s) => `${s.name}, to age ${s.lastAge}`),
@@ -92,21 +92,21 @@
         show: (s) => PATTERN_NAMES.find(([key]) => key === s.v)[1], check: () => undefined,
       },
       pattern('funAndComfort', 'Fun and comfort', 100, 50, 50, 'Starting value.'),
-      pattern('funFirst', 'Fun first', 100, 50, 0, 'Product requirement, section 4.'),
-      pattern('even', 'Even', 100, 100, 100, 'Product requirement, section 4.'),
+      pattern('funFirst', 'Fun first', 100, 50, 0, 'For couples who want as much as possible early.'),
+      pattern('even', 'Even', 100, 100, 100, 'For couples who want the same extra throughout.'),
     ]],
     ['health', 'Health costs', [
       one('pocket', 'Before 65: out of pocket, a person', 2500, (v) => `${money(v)} a year`, 'Starting value. No current official average was found.'),
       one('from65', 'From 65: supplement, drug plan and out of pocket, a person', 5000, (v) => `${money(v)} a year`, `${MILLIMAN}, rounded. The premium and Medicare Part B are under Official figures.`),
-      one('healthPriceYear', 'Price year of these health costs', 2027, (v) => String(v), 'Product requirements, section 8.', [2000, 2100], whole),
+      one('healthPriceYear', 'Price year of these health costs', 2027, (v) => String(v), 'So the app can raise these costs with health inflation from that year.', [2000, 2100], whole),
     ]],
     ['care', 'Long-term care', [
       one('careYears', 'Care lasts', 3, years, 'Starting value. Care comes in the last years of the plan.', [1, 10], whole),
     ]],
     ['limits', 'Limits and checks', [
-      one('goalMinimum', 'Smallest goal, each time', 20000, money, 'Product decision. A one-time $20,000 lowers safe spending by about $800 a year.'),
-      one('entryCheck', 'Ask “is that right?” above this share of investments', 10, percent, 'Product requirement SET-15.', [0, 100]),
-      one('workingYears', 'Longest time until retirement', 5, years, 'Product decision.', [0, 20], whole),
+      one('goalMinimum', 'Smallest goal, each time', 20000, money, 'Smaller costs go in your yearly totals. A one-time $20,000 lowers safe spending by about $800 a year.'),
+      one('entryCheck', 'Ask “is that right?” above this share of investments', 10, percent, 'To catch typing mistakes, such as an extra zero. It never stops you saving.', [0, 100]),
+      one('workingYears', 'Longest time until retirement', 5, years, 'Our own choice.', [0, 20], whole),
     ]],
   ];
 
