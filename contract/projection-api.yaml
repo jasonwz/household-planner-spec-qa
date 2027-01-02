@@ -1,0 +1,517 @@
+openapi: 3.1.0
+info:
+  title: Household Financial Planner projection API
+  version: 0.1.0
+  description: |
+    Approved. Based on PRD version 1.24, slice 1 only.
+
+    One request holds a household. One response holds its results. Nothing is saved.
+    The calculation is in specs/rules/slice-1.md. Field names follow specs/data-model.md.
+
+    - Money is in US dollars. Percentages are in points: 3.5 means 3.5%.
+    - Results keep full precision. The screens round them (SEC-07).
+    - Results are before income tax and before any health subsidy, until slice 2.
+    - What if? and Dream bigger send the changed household as a second request. Every request
+      uses the same shared random numbers, so the two can be compared (CMP-04).
+    - The entry limits for a new household (SET-01, SET-07, SET-19, SET-20) are not checked here,
+      so that the test households in PRD section 12 can go straight to the calculation.
+    - Saved fields that don't change a slice 1 result are not sent: names, cost basis,
+      plan type, tax treatment and survivor share.
+
+paths:
+  /api/projection:
+    post:
+      operationId: projectHousehold
+      summary: Work out the results for one household
+      description: Needs a signed-in user (SEC-01).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectionRequest'
+            examples:
+              alexAndSam:
+                summary: The main sample household (PRD section 12)
+                value:
+                  solveFreedomIncome: true
+                  household:
+                    startYear: 2027
+                    retirementYear: 2027
+                    legacyAmount: 0
+                    homeCountsTowardLegacy: false
+                    pattern: funAndComfort
+                    chosenLastYear: null
+                    phases:
+                      - { id: f1, lastYear: 2044, yearlyBaseline: 60000, yearlyLifestyle: 40000 }
+                      - { id: f2, lastYear: 2054, yearlyBaseline: 60000, yearlyLifestyle: 32000 }
+                      - { id: f3, lastYear: null, yearlyBaseline: 60000, yearlyLifestyle: 28000 }
+                    people:
+                      - { id: p1, birthYear: 1970, lifeTable: average, benefitAt67: 3000, claimingAge: 67, ownHealthCostBefore65: null, ownHealthCostFrom65: null }
+                      - { id: p2, birthYear: 1972, lifeTable: average, benefitAt67: 1800, claimingAge: 67, ownHealthCostBefore65: null, ownHealthCostFrom65: null }
+                    accounts:
+                      - { id: a1, owner: p1, taxType: preTax, balance: 1100000, stockPercent: 70, includeInPlan: true }
+                      - { id: a2, owner: p2, taxType: preTax, balance: 500000, stockPercent: 50, includeInPlan: true }
+                      - { id: a3, owner: joint, taxType: taxable, balance: 850000, stockPercent: 45, includeInPlan: true }
+                      - { id: a4, owner: p1, taxType: roth, balance: 150000, stockPercent: 80, includeInPlan: true }
+                      - { id: a5, owner: p2, taxType: roth, balance: 150000, stockPercent: 80, includeInPlan: true }
+                      - { id: a6, owner: p1, taxType: hsa, balance: 100000, stockPercent: 60, includeInPlan: true }
+                      - { id: a7, owner: joint, taxType: cash, balance: 150000, stockPercent: null, includeInPlan: true }
+                    goals:
+                      - { id: g1, amount: 45000, label: baseline, firstYear: 2030, everyNYears: 8, lastYear: 2054, 'on': true }
+                    income: []
+                    homes:
+                      - { id: h1, kind: main, value: 600000, mortgagePayment: 1500, mortgageLastYear: 2031, saleYear: null, loanBalanceToday: null }
+                    longTermCare:
+                      - { person: p1, 'on': false, careType: assistedLiving, state: null, years: 3, ownYearlyCost: null }
+                      - { person: p2, 'on': true, careType: assistedLiving, state: null, years: 3, ownYearlyCost: null }
+      responses:
+        '200':
+          description: The results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectionResponse'
+        '400':
+          description: The request breaks a rule in this file or in the data model
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Not signed in (SEC-01)
+
+components:
+  schemas:
+
+    # ---------- Basic types ----------
+
+    Id: { type: string, minLength: 1 }
+    Year: { type: integer, minimum: 1900, maximum: 2200 }
+    OptionalYear: { type: [integer, 'null'], minimum: 1900, maximum: 2200 }
+    Money: { type: integer, minimum: 0, description: Whole dollars }
+    OptionalMoney: { type: [integer, 'null'], minimum: 0, description: Whole dollars }
+    Amount: { type: number, minimum: 0, description: Dollars at full precision }
+    SignedAmount: { type: number, description: Dollars at full precision. Can be below 0 }
+    SharePercent: { type: number, minimum: 0, maximum: 100 }
+    TaxType: { type: string, enum: [cash, taxable, preTax, roth, hsa] }
+    CareType: { type: string, enum: [inHome, assistedLiving, nursingHomeShared, nursingHomePrivate] }
+
+    # ---------- Request ----------
+
+    ProjectionRequest:
+      type: object
+      additionalProperties: false
+      required: [household]
+      properties:
+        household: { $ref: '#/components/schemas/Household' }
+        assumptions:
+          $ref: '#/components/schemas/Assumptions'
+          description: Leave out to use the app's saved assumptions (ADM-01). Tests send them all.
+        solveFreedomIncome:
+          type: boolean
+          default: false
+          description: |
+            True also solves the freedom income (CAL-23). It takes longer, so the app can show the
+            other results first and show progress (PRD section 11).
+
+    Household:
+      type: object
+      additionalProperties: false
+      required: [startYear, retirementYear, legacyAmount, homeCountsTowardLegacy, phases, pattern, people, accounts, goals, income, homes, longTermCare]
+      properties:
+        startYear: { $ref: '#/components/schemas/Year', description: Also picks the year of the official figures (ADM-02) }
+        retirementYear: { $ref: '#/components/schemas/Year' }
+        legacyAmount: { $ref: '#/components/schemas/Money' }
+        homeCountsTowardLegacy: { type: boolean }
+        pattern: { type: string, enum: [funAndComfort, funFirst, even] }
+        chosenLastYear: { $ref: '#/components/schemas/OptionalYear', description: Empty uses the default horizon (CAL-22) }
+        phases: { type: array, minItems: 1, maxItems: 6, items: { $ref: '#/components/schemas/Phase' } }
+        people: { type: array, minItems: 2, maxItems: 2, items: { $ref: '#/components/schemas/Person' } }
+        accounts: { type: array, items: { $ref: '#/components/schemas/Account' } }
+        goals: { type: array, items: { $ref: '#/components/schemas/Goal' } }
+        income: { type: array, items: { $ref: '#/components/schemas/Income' } }
+        homes: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/Home' } }
+        longTermCare: { type: array, minItems: 2, maxItems: 2, items: { $ref: '#/components/schemas/LongTermCare' } }
+
+    Phase:
+      type: object
+      additionalProperties: false
+      required: [id, lastYear, yearlyBaseline, yearlyLifestyle]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        lastYear: { $ref: '#/components/schemas/OptionalYear', description: Empty for the last phase only }
+        yearlyBaseline: { $ref: '#/components/schemas/Money' }
+        yearlyLifestyle: { $ref: '#/components/schemas/Money' }
+
+    Person:
+      type: object
+      additionalProperties: false
+      required: [id, birthYear, lifeTable, benefitAt67, claimingAge]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        birthYear: { $ref: '#/components/schemas/Year' }
+        lifeTable: { type: string, enum: [male, female, average] }
+        benefitAt67: { $ref: '#/components/schemas/Money', description: A month }
+        claimingAge: { type: integer, minimum: 62, maximum: 70 }
+        ownHealthCostBefore65: { $ref: '#/components/schemas/OptionalMoney', description: Empty uses the estimate }
+        ownHealthCostFrom65: { $ref: '#/components/schemas/OptionalMoney', description: Empty uses the estimate }
+
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, owner, taxType, balance, includeInPlan]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        owner: { type: string, description: 'A person''s id, or "joint" for cash and taxable only' }
+        taxType: { $ref: '#/components/schemas/TaxType' }
+        balance: { $ref: '#/components/schemas/Money' }
+        stockPercent: { type: [number, 'null'], minimum: 0, maximum: 100, description: Needed for every account except cash }
+        includeInPlan: { type: boolean }
+
+    Goal:
+      type: object
+      additionalProperties: false
+      required: [id, amount, label, firstYear, 'on']
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        amount: { $ref: '#/components/schemas/Money' }
+        label: { type: string, enum: [baseline, lifestyle] }
+        firstYear: { $ref: '#/components/schemas/Year' }
+        everyNYears: { type: [integer, 'null'], minimum: 1, maximum: 50, description: Empty means once }
+        lastYear: { $ref: '#/components/schemas/OptionalYear', description: Empty means the plan's last year }
+        'on': { type: boolean }
+
+    Income:
+      type: object
+      additionalProperties: false
+      required: [id, category, amount, firstYear, 'on']
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        category: { type: string, enum: [partTime, pension, annuity, rent, oneTime] }
+        amount: { $ref: '#/components/schemas/Money', description: 'Pension and annuity: dollars of the first year. Others: today''s dollars' }
+        firstYear: { $ref: '#/components/schemas/Year' }
+        lastYear: { $ref: '#/components/schemas/OptionalYear', description: Empty means the plan's last year }
+        linkedHome: { type: [string, 'null'], description: The id of a home. Rent only }
+        cola: { type: boolean, default: false, description: Pension and annuity only }
+        'on': { type: boolean }
+
+    Home:
+      type: object
+      additionalProperties: false
+      required: [id, kind, mortgagePayment]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        kind: { type: string, enum: [main, second] }
+        value: { $ref: '#/components/schemas/OptionalMoney', description: "Needed with a sale year, or if the home counts toward the legacy" }
+        mortgagePayment: { $ref: '#/components/schemas/Money', description: A month }
+        mortgageLastYear: { $ref: '#/components/schemas/OptionalYear', description: Needed if there is a payment }
+        saleYear: { $ref: '#/components/schemas/OptionalYear' }
+        loanBalanceToday: { $ref: '#/components/schemas/OptionalMoney', description: Needed if the home is sold while the mortgage is still running }
+
+    LongTermCare:
+      type: object
+      additionalProperties: false
+      required: [person, 'on', careType, years]
+      properties:
+        person: { $ref: '#/components/schemas/Id' }
+        'on': { type: boolean }
+        careType: { $ref: '#/components/schemas/CareType' }
+        state: { type: [string, 'null'], pattern: '^[A-Z]{2}$', description: Empty uses the national cost }
+        years: { type: integer, minimum: 1, maximum: 10 }
+        ownYearlyCost: { $ref: '#/components/schemas/OptionalMoney', description: Empty uses the survey cost }
+
+    Assumptions:
+      type: object
+      description: The app-wide settings that slice 1 calculations use (ADM-01). Defaults are in specs/data-model.md.
+      additionalProperties: false
+      required: [generalInflation, healthInflation, cashReturn, stockAverageReturn, stockVolatility, bondAverageReturn, bondVolatility, stockBondCorrelation, mixPresets, readyOdds, closeMargin, horizonChance, minimumHorizonYears, patterns, homeSellingCostPercent, healthCostPriceYear, outOfPocketBefore65, otherHealthFrom65, bufferYears]
+      properties:
+        generalInflation: { type: number, minimum: 0, maximum: 20 }
+        healthInflation: { type: number, minimum: 0, maximum: 20 }
+        cashReturn: { type: number, minimum: 0, maximum: 20 }
+        stockAverageReturn: { type: number, minimum: -20, maximum: 30 }
+        stockVolatility: { type: number, minimum: 0 }
+        bondAverageReturn: { type: number, minimum: -20, maximum: 30 }
+        bondVolatility: { type: number, minimum: 0 }
+        stockBondCorrelation: { type: number, minimum: -1, maximum: 1 }
+        mixPresets:
+          type: array
+          minItems: 4
+          maxItems: 4
+          description: The calculation uses Moderate only when every account is cash (CAL-36)
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, stockPercent]
+            properties:
+              key: { type: string, enum: [conservative, balanced, moderate, aggressive] }
+              stockPercent: { $ref: '#/components/schemas/SharePercent' }
+        readyOdds: { $ref: '#/components/schemas/SharePercent' }
+        closeMargin: { $ref: '#/components/schemas/SharePercent' }
+        horizonChance: { type: number, exclusiveMinimum: 0, maximum: 100 }
+        minimumHorizonYears: { type: integer, minimum: 1, maximum: 30 }
+        patterns:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, firstShare, middleShare, lastShare]
+            properties:
+              key: { type: string, enum: [funAndComfort, funFirst, even] }
+              firstShare: { $ref: '#/components/schemas/SharePercent' }
+              middleShare: { $ref: '#/components/schemas/SharePercent' }
+              lastShare: { $ref: '#/components/schemas/SharePercent' }
+        homeSellingCostPercent: { $ref: '#/components/schemas/SharePercent' }
+        healthCostPriceYear: { $ref: '#/components/schemas/Year' }
+        outOfPocketBefore65: { $ref: '#/components/schemas/Money' }
+        otherHealthFrom65: { $ref: '#/components/schemas/Money' }
+        bufferYears: { type: integer, minimum: 1 }
+
+    # ---------- Response ----------
+
+    ProjectionResponse:
+      type: object
+      additionalProperties: false
+      required: [figuresYear, result, alreadyRetired, successRate, essentialsSuccessRate, horizon, overallMix, phases, socialSecurity, healthCosts, longTermCare, homeSales, markets, freedomIncome]
+      properties:
+        figuresYear: { $ref: '#/components/schemas/Year', description: The year of the official figures used (ADM-03) }
+        result: { type: string, enum: [ready, almostReady, notYet], description: RDY-01 }
+        alreadyRetired:
+          type: boolean
+          description: "True when the retirement year is before the start year. The screen then says On track, Almost on track or Off track (RDY-01)."
+        successRate: { $ref: '#/components/schemas/SharePercent', description: "Not rounded. 849 of 1,000 markets is 84.9 (CAL-21)" }
+        essentialsSuccessRate:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: "Empty when lifestyle spending, lifestyle goals and the legacy are all $0 (RDY-01)"
+        horizon: { $ref: '#/components/schemas/Horizon' }
+        overallMix: { $ref: '#/components/schemas/OverallMix' }
+        phases:
+          type: array
+          description: "The phases that fall within the plan, in date order (SET-06, ENJ-01)"
+          items: { $ref: '#/components/schemas/PhaseResult' }
+        socialSecurity: { type: array, minItems: 2, maxItems: 2, items: { $ref: '#/components/schemas/SocialSecurityResult' } }
+        healthCosts: { type: array, minItems: 2, maxItems: 2, items: { $ref: '#/components/schemas/HealthCostResult' } }
+        longTermCare:
+          type: array
+          description: One for each person whose care is on
+          maxItems: 2
+          items: { $ref: '#/components/schemas/LongTermCareResult' }
+        homeSales: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/HomeSaleResult' } }
+        markets:
+          type: object
+          description: "CAL-27, ENJ-07"
+          additionalProperties: false
+          required: [poor, average, strong]
+          properties:
+            poor: { $ref: '#/components/schemas/MarketResult' }
+            average: { $ref: '#/components/schemas/MarketResult' }
+            strong: { $ref: '#/components/schemas/MarketResult' }
+        freedomIncome:
+          description: "Empty when the plan isn't Ready, or when solveFreedomIncome is false"
+          oneOf:
+            - { $ref: '#/components/schemas/FreedomIncome' }
+            - { type: 'null' }
+
+    Horizon:
+      type: object
+      description: "How long the plan runs (RDY-02, CAL-22)"
+      additionalProperties: false
+      required: [lastYear, agesInLastYear, defaultLastYear, shareNeedingLonger]
+      properties:
+        lastYear: { $ref: '#/components/schemas/Year' }
+        agesInLastYear: { type: array, minItems: 2, maxItems: 2, items: { type: integer }, description: In the order people were sent }
+        defaultLastYear: { $ref: '#/components/schemas/Year' }
+        shareNeedingLonger:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: Share of couples their age whose money would need to last longer. Empty unless lastYear is before defaultLastYear.
+
+    OverallMix:
+      type: object
+      description: CAL-36
+      additionalProperties: false
+      required: [stockPercent, averageReturn, volatility, longTermReturn]
+      properties:
+        stockPercent: { type: integer, minimum: 0, maximum: 100 }
+        averageReturn: { type: number }
+        volatility: { type: number, minimum: 0 }
+        longTermReturn: { type: number }
+
+    PhaseResult:
+      type: object
+      additionalProperties: false
+      required: [id, firstYear, lastYear]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        firstYear: { $ref: '#/components/schemas/Year' }
+        lastYear: { $ref: '#/components/schemas/Year' }
+
+    SocialSecurityResult:
+      type: object
+      description: "Monthly amounts in today's dollars (CAL-04, CAL-05)"
+      additionalProperties: false
+      required: [person, firstYear, monthlyBenefit, topUpFirstYear, monthlyTopUp]
+      properties:
+        person: { $ref: '#/components/schemas/Id' }
+        firstYear: { $ref: '#/components/schemas/Year' }
+        monthlyBenefit: { $ref: '#/components/schemas/Amount', description: After any reduction or increase }
+        topUpFirstYear: { $ref: '#/components/schemas/OptionalYear', description: Empty when there is no top-up }
+        monthlyTopUp: { $ref: '#/components/schemas/Amount' }
+
+    HealthCostResult:
+      type: object
+      description: |
+        Where the estimate comes from (SET-12), a year, in today's dollars. The amounts before 65 are
+        for the first year of retirement in the plan, and are empty if the person is 65 or older then.
+      additionalProperties: false
+      required: [person, medicareFirstYear, premiumBefore65, outOfPocketBefore65, totalBefore65, totalFrom65]
+      properties:
+        person: { $ref: '#/components/schemas/Id' }
+        medicareFirstYear: { $ref: '#/components/schemas/Year', description: The year the person turns 65 }
+        premiumBefore65: { type: [number, 'null'], minimum: 0, description: Also empty when the couple typed their own amount }
+        outOfPocketBefore65: { type: [number, 'null'], minimum: 0, description: Also empty when the couple typed their own amount }
+        totalBefore65: { type: [number, 'null'], minimum: 0 }
+        totalFrom65: { $ref: '#/components/schemas/Amount', description: At the same year's prices as the amounts before 65 }
+
+    LongTermCareResult:
+      type: object
+      description: "SET-13, CAL-39"
+      additionalProperties: false
+      required: [person, firstYear, lastYear, yearlyCost, firstYearCostInTodaysDollars, usedNationalCost]
+      properties:
+        person: { $ref: '#/components/schemas/Id' }
+        firstYear: { $ref: '#/components/schemas/Year' }
+        lastYear: { $ref: '#/components/schemas/Year' }
+        yearlyCost: { $ref: '#/components/schemas/Amount', description: At the start year's prices }
+        firstYearCostInTodaysDollars: { $ref: '#/components/schemas/Amount' }
+        usedNationalCost: { type: boolean, description: "True when no state was chosen, or the survey has no figure for it" }
+
+    HomeSaleResult:
+      type: object
+      description: "The steps of the estimate (SET-11, CAL-37), in the sale year's dollars unless stated"
+      additionalProperties: false
+      required: [home, saleYear, price, sellingCosts, loan, cash, cashInTodaysDollars]
+      properties:
+        home: { $ref: '#/components/schemas/Id' }
+        saleYear: { $ref: '#/components/schemas/Year' }
+        price: { $ref: '#/components/schemas/Amount' }
+        sellingCosts: { $ref: '#/components/schemas/Amount' }
+        loan: { $ref: '#/components/schemas/Amount' }
+        cash: { $ref: '#/components/schemas/Amount' }
+        cashInTodaysDollars: { $ref: '#/components/schemas/Amount' }
+
+    MarketResult:
+      type: object
+      additionalProperties: false
+      required: [steadyReturn, savingsRunOutYear, olderSpouseAgeWhenSavingsRunOut, legacyMet, goalYearsUsingPreTax, rows]
+      properties:
+        steadyReturn: { type: number, description: "A year, before inflation" }
+        savingsRunOutYear: { $ref: '#/components/schemas/OptionalYear', description: The first year with an amount not covered. Empty if savings last (RDY-07) }
+        olderSpouseAgeWhenSavingsRunOut: { type: [integer, 'null'] }
+        legacyMet: { type: boolean, description: True when the legacy is $0 }
+        goalYearsUsingPreTax:
+          type: array
+          description: "Working years when a goal needs pre-tax money, for the warning (CAL-35)"
+          items: { $ref: '#/components/schemas/Year' }
+        rows:
+          type: array
+          minItems: 2
+          maxItems: 100
+          description: "One for each plan year, in order"
+          items: { $ref: '#/components/schemas/YearlyRow' }
+
+    YearlyRow:
+      type: object
+      description: |
+        Amounts are in that year's dollars. For today's dollars, divide endBalance and balancesByTaxType
+        by (1 + general inflation)^(n + 1), and every other amount except growth by
+        (1 + general inflation)^n, where n is the years since the start year. Growth is then whatever
+        makes the row add up (CAL-38).
+      additionalProperties: false
+      required: [year, ages, status, incomeBySource, totalMoneyIn, spendingByLabel, healthCost, goals, totalMoneyOut, netCashFlow, withdrawal, withdrawalRate, notCovered, startBalance, growth, endBalance, balancesByTaxType, withdrawalsBySource]
+      properties:
+        year: { $ref: '#/components/schemas/Year' }
+        ages: { type: array, minItems: 2, maxItems: 2, items: { type: integer }, description: In the order people were sent }
+        status: { type: string, enum: [working, retired] }
+        incomeBySource:
+          type: object
+          additionalProperties: false
+          required: [socialSecurity, pensionOrAnnuity, partTime, rent, oneTime, homeSale]
+          properties:
+            socialSecurity: { $ref: '#/components/schemas/Amount' }
+            pensionOrAnnuity: { $ref: '#/components/schemas/Amount' }
+            partTime: { $ref: '#/components/schemas/Amount' }
+            rent: { $ref: '#/components/schemas/Amount' }
+            oneTime: { $ref: '#/components/schemas/Amount' }
+            homeSale: { $ref: '#/components/schemas/Amount' }
+        totalMoneyIn: { $ref: '#/components/schemas/Amount' }
+        spendingByLabel:
+          type: object
+          additionalProperties: false
+          required: [baseline, lifestyle]
+          properties:
+            baseline: { $ref: '#/components/schemas/Amount', description: Includes the mortgage and care }
+            lifestyle: { $ref: '#/components/schemas/Amount' }
+        healthCost: { $ref: '#/components/schemas/Amount' }
+        goals: { $ref: '#/components/schemas/Amount' }
+        totalMoneyOut: { $ref: '#/components/schemas/Amount' }
+        netCashFlow: { $ref: '#/components/schemas/SignedAmount' }
+        withdrawal: { $ref: '#/components/schemas/Amount' }
+        withdrawalRate: { type: [number, 'null'], minimum: 0, description: "Percent. Empty in a working year, or when startBalance is 0 (CAL-28)" }
+        notCovered: { $ref: '#/components/schemas/Amount' }
+        startBalance: { $ref: '#/components/schemas/Amount' }
+        growth: { $ref: '#/components/schemas/SignedAmount' }
+        endBalance: { $ref: '#/components/schemas/Amount' }
+        balancesByTaxType: { $ref: '#/components/schemas/AmountsByTaxType' }
+        withdrawalsBySource: { $ref: '#/components/schemas/AmountsByTaxType' }
+
+    AmountsByTaxType:
+      type: object
+      additionalProperties: false
+      required: [cash, taxable, preTax, roth, hsa]
+      properties:
+        cash: { $ref: '#/components/schemas/Amount' }
+        taxable: { $ref: '#/components/schemas/Amount' }
+        preTax: { $ref: '#/components/schemas/Amount' }
+        roth: { $ref: '#/components/schemas/Amount' }
+        hsa: { $ref: '#/components/schemas/Amount' }
+
+    FreedomIncome:
+      type: object
+      description: 'CAL-23, ENJ-01, ENJ-02. Also "Room left" when the request holds a changed plan (ENJ-11)'
+      additionalProperties: false
+      required: [extraByPhase, successRateUsingAll]
+      properties:
+        extraByPhase:
+          type: array
+          description: "The yearly extra for each phase in phases, in the same order, in today's dollars"
+          items:
+            type: object
+            additionalProperties: false
+            required: [phase, yearlyExtra]
+            properties:
+              phase: { $ref: '#/components/schemas/Id' }
+              yearlyExtra: { $ref: '#/components/schemas/Amount' }
+        successRateUsingAll: { $ref: '#/components/schemas/SharePercent', description: The success rate if the couple uses all of it }
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [errors]
+      properties:
+        errors:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field: { type: string, description: 'Where the problem is, such as household.phases[f2].lastYear' }
+              message: { type: string, description: In plain words }

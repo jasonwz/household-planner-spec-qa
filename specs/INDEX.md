@@ -1,9 +1,9 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.23. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.24. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
-- Only [data-model.md](data-model.md) is written and approved. The other files are planned.
+- Only [data-model.md](data-model.md) and [rules/slice-1.md](rules/slice-1.md) are written and approved. The other files are planned.
 - Questions that affect these specs are in [open-questions.md](../product/open-questions.md).
 
 ## Slice 1
