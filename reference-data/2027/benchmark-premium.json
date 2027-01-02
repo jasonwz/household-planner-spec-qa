@@ -1,0 +1,11 @@
+{
+  "table": "National average benchmark premium: second-lowest cost silver plan, monthly, before any subsidy",
+  "tableYear": 2027,
+  "publisher": "KFF",
+  "url": "https://www.kff.org/affordable-care-act/state-indicator/marketplace-average-benchmark-premiums/",
+  "dateRead": "2027-01-01",
+  "notes": "United States row. The page says the 2027 figures were updated on November 6, 2026.",
+  "rows": [
+    {"area":"United States","age":40,"monthlyPremium":703}
+  ]
+}
