@@ -56,7 +56,7 @@ Screens use plain words. "Monte Carlo," "guardrail," "horizon," "percentile" and
 
 | In this document | On the screen |
 |---|---|
-| Odds of 86% | "Success rate: 86%." Help text: "The share of 1,000 simulated markets in which your savings last the whole plan." With a legacy, add "and leave what you plan to leave behind." The help then gives the limits, read from Assumptions: "Ready is 85% or more. Close is 75% to 84%. Not yet is below 75%." No other name is used for this number |
+| Odds of 86% | "Success rate: 86%." Help text: "The share of 1,000 simulated markets in which your savings last the whole plan." With a legacy, add "and leave what you plan to leave behind." The help then gives the limits, read from Assumptions: "Ready is 85% or more. Almost ready is 75% to 84%. Not yet is below 75%." For a couple who have already retired, it uses their three words (RDY-01). No other name is used for this number |
 | The money runs short | "Savings run out." Social Security continues, so never say that the money runs out |
 | Freedom income | "Room for more," and "Room left" while the couple is trying changes |
 | Odds for baseline alone | "Essentials are fully covered in 98% of simulations." Show "over 99%" instead of 100%, because 100% sounds like a guarantee |
@@ -112,22 +112,22 @@ The returns behind it are expected future returns, not a replay of history (sect
 
 | ID | Requirement | Example | From | Slice |
 |---|---|---|---|---|
-| RDY-01 | **One test.** Baseline, lifestyle and legacy must hold in **at least 85%** of simulated markets. In plain words: **Ready means your savings last the whole plan, even in a poor market** (CAL-27). The test covers the plan as the couple entered it, including any extra they have since put into it (ENJ-11). Three results: **Ready**, 85% or more. **Close**, within 10 points of the limit. **Not yet**, anything lower. If the couple has already retired, the words are **On track**, **Close** and **Off track**. Limits are app-wide settings. **For information only,** show the odds for baseline alone beside the result on Overview, with all lifestyle spending, lifestyle goals and legacy left out. It never changes the result, and it isn't shown in What if?. Hide it only when lifestyle spending, lifestyle goals and legacy are all $0, because the two numbers are then the same. | 88%: Ready. 78%: Close. 71%: Not yet. "Essentials are fully covered in 98% of simulations." | IDEA, CFP, GAP | 1 |
+| RDY-01 | **One test.** Baseline, lifestyle and legacy must hold in **at least 85%** of simulated markets. In plain words: **Ready means your savings last the whole plan, even in a poor market** (CAL-27). The test covers the plan as the couple entered it, including any extra they have since put into it (ENJ-11). Three results: **Ready**, 85% or more. **Almost ready**, within 10 points of the limit. **Not yet**, anything lower. If the couple has already retired, the words are **On track**, **Almost on track** and **Off track**. Limits are app-wide settings. **For information only,** show the odds for baseline alone beside the result on Overview, with all lifestyle spending, lifestyle goals and legacy left out. It never changes the result, and it isn't shown in What if?. Hide it only when lifestyle spending, lifestyle goals and legacy are all $0, because the two numbers are then the same. | 88%: Ready. 78%: Almost ready. 71%: Not yet. "Essentials are fully covered in 98% of simulations." | IDEA, CFP, GAP | 1 |
 | RDY-02 | **How long the plan runs.** By default, the money must last until there is less than a 10% chance that either spouse is still alive, using the official life table. Overview shows the plan's last year and both ages in it beside the result. In Our plan, under About us, the couple can choose a different last year, later or earlier, but not less than 5 years ahead. If it is earlier than the default, show the share of couples their age whose money would need to last longer. **The app never shows a life expectancy or suggests when someone will die.** The default is recalculated as they age. A year they chose is kept. See section 7.1. | "We plan to 2068, when you'd be 98 and 96." If they choose 92 and 90: "About 4 in 10 couples your age would need their money to last longer." | IDEA, CFP | 1 |
 | RDY-03 | **Survivor check.** Test the plan with each spouse dying first, 10 years from now (an app-wide setting). From the next year: single tax rates, the larger Social Security benefit, the pension's survivor share, and 75% of the yearly baseline and lifestyle. Shown as its own result. | Benefits of $3,000 and $1,800 a month become $3,000. | CFP, GAP | 3 |
 | RDY-04 | **Bridge check.** For each year of retirement before the year a person turns 60, confirm there is enough money the couple can reach without a penalty. HSA money is not counted. Count cash, taxable accounts and: an employer plan, if that person left the job in or after the year they turned 55; a government 457(b) plan, once they have left; and Roth contributions, if the couple enters how much they put in. Warn before moving an employer plan to an IRA. | They need $90,000 a year and can reach $150,000. The bridge runs short in year 2, even with $1.8M in IRAs. | CFP, GAP | 2 |
-| RDY-05 | **Show facts, not advice.** Overview shows one result box, the same for every household: the success rate with Ready, Close or Not yet, essentials (RDY-01), and the plan's last year (RDY-02). What happens to savings is in the result bar (NAV-04) and the charts. When the plan isn't Ready, the app gives no suggested fix and no guess at the cause, because there can be many. The couple can change anything in Our plan or try it in What if? | "78%, Close. Essentials are fully covered in 98% of simulations. Plan runs to 2068, ages 98 and 96." | IDEA | 1 |
+| RDY-05 | **Show facts, not advice.** Overview shows one result box, the same for every household: the success rate with Ready, Almost ready or Not yet, essentials (RDY-01), and the plan's last year (RDY-02). What happens to savings is in the result bar (NAV-04) and the charts. When the plan isn't Ready, the app gives no suggested fix and no guess at the cause, because there can be many. The couple can change anything in Our plan or try it in What if? | "78%, Almost ready. Essentials are fully covered in 98% of simulations. Plan runs to 2068, ages 98 and 96." | IDEA | 1 |
 | RDY-06 | **One-click stress tests:** bad market in year 1, lower Social Security, higher inflation, lower returns, higher taxes, and living to 100. | "With a bad first year: 85% becomes 74%." | CFP | 3 |
 | RDY-07 | **When savings run out.** **If the plan is Ready,** say once: "Your savings last the whole plan, even in a poor market." **If it isn't,** say what happens in a poor market (CAL-27). Always show the age when savings run out beside the plan's last age, for the older spouse, with "about." If they run out in the plan's last year, say so: "in the plan's last year." If a poor market pays for everything but leaves less than the legacy, say that instead. From slice 3, also show the share of lifetime spending covered in poor markets. | "Poor market: savings run out when Alex is about 96. The plan goes to 98." | CFP, IDEA | 1–3 |
 
-The success rate is always shown next to Ready, Close or Not yet.
+The success rate is always shown next to Ready, Almost ready or Not yet.
 
 **What working longer changes.** For couples who have saved enough, timing matters more than new savings. Each extra year leaves fewer years to pay for, fewer years of health costs before 65, and more time for the portfolio to grow. It also means one more year of market risk, which the test includes.
 
 | The sample couple stops working | Odds | Result | Extra each year, active years |
 |---|---|---|---|
-| Now, at 57 and 55 | 78% | Close | – |
-| In 1 year | 84% | Close | – |
+| Now, at 57 and 55 | 78% | Almost ready | – |
+| In 1 year | 84% | Almost ready | – |
 | In 2 years | 87% | Ready | $4,000 |
 | In 3 years | 91% | Ready | $12,000 |
 | In 5 years | 94% | Ready | $29,000 |
@@ -298,7 +298,7 @@ Illustrative results, not test targets, using the default pattern. "Current plan
 
 | Portfolio at 57 | Ready? | Extra each year: active / slower / later | Current plan always paid: without → with cuts | Chance of a cut before 75 |
 |---|---|---|---|---|
-| $2.0M | Close, 83% | $0 | – | – |
+| $2.0M | Almost ready, 83% | $0 | – | – |
 | $2.5M | Yes, 96% | $17,000 / $8,000 / $8,000 | 86% → 93% | 26% |
 | $3.0M | Yes, 99% | $38,000 / $19,000 / $19,000 | 86% → 96% | 26% |
 
@@ -428,7 +428,7 @@ At 95, a 20% rate outlasted the couple in about two of three trials. It would be
 | Overall mix | $300,000 at 80% stocks and $700,000 at 50%; $100,000 in cash is left out | 59% stocks |
 | Yearly return | Moderate; random number 0, then −2 | 6.6%, then −12.5% |
 | Home sale | $600,000 home, $100,000 loan, sold in 10 years, mortgage still running | $806,350 × 94% − $100,000 = $657,969, or $489,591 in today's dollars |
-| Poor market | 1,000 futures, Ready limit 85% | The 151st from the bottom. With 150 failures the plan is Ready and the poor market lasts; with 151 it is Close and savings run out |
+| Poor market | 1,000 futures, Ready limit 85% | The 151st from the bottom. With 150 failures the plan is Ready and the poor market lasts; with 151 it is Almost ready and savings run out |
 | Working years | $3,000,000 in Moderate at the long-term return, retiring in 3 years, one $60,000 wedding in year 0 | $3,563,000 at the start of the retirement year |
 | Ordinary tax | Married, both under 65, $120,000 ordinary income | $9,904 |
 | Gains at 0% | $60,000 ordinary income plus $50,000 long-term gains | $2,704, all of it on ordinary income |
@@ -470,7 +470,7 @@ At 95, a 20% rate outlasted the couple in about two of three trials. It would be
 | Health inflation | 5.0% | CFP case studies |
 | Suggested phases | Active years, to age 74. Slower years, 75 to 84. Later years, from 85. Ages are the older spouse's | CFP practice. Spending starts the same in each, which is the cautious choice |
 | Pattern for freedom income | Fun and comfort: first phase 100%, every other phase 50% | Starting value |
-| Ready | 85%. Close is within 10 points | Product decision. The poor market follows this limit (CAL-27) |
+| Ready | 85%. Almost ready is within 10 points | Product decision. The poor market follows this limit (CAL-27) |
 | Guardrails: raise / trim | 95% / 60% | Product decision, tested in section 5 |
 | Horizon | Under 10% chance either spouse is alive. On the screen: "Share of couples whose money would need to last longer than the plan: 10%" | Starting value |
 | Survivor spending | 75% | CFP case studies |
@@ -561,7 +561,7 @@ These describe what each screen must show and do. Mockups settle the layout.
 | NAV-01 | **One main menu on every screen except Sign-in, Households, Quick start and Assumptions,** in this order: **Overview, Our plan, What can we enjoy?, What if?, Year by year.** Show the household's name, with a way to switch households, and a settings icon for Assumptions. The current item is highlighted. **What can we enjoy? is gray until the plan is Ready,** with "Opens when your plan is Ready." If a change made on that screen takes the plan below Ready, the screen stays open. On a phone, the menu stays within one tap. Quick start shows its steps instead. The app's name, **Household Financial Planner,** is in the same place on every screen. | IDEA, GAP | 1 |
 | NAV-02 | **Our plan has a section menu,** in this order: **About us, Phases, Savings, Spending, Homes, Income, Health and care, Legacy.** Each shows its total or a short summary, and the word "estimated" if anything in it still is. Something that is $0 or off is not marked. Any section is one click away, in any order. | IDEA, CFP | 1 |
 | NAV-03 | **Lists first.** A section opens as a short list of what the couple has entered, with an "Add" button where they can add more. They click a line to edit it. A screen never opens as a wall of boxes. Phases and Spending are the exceptions: a timeline (SET-06) and one small table (SET-04). | CFP, GAP | 1 |
-| NAV-04 | **The result stays in view.** A slim bar shows Ready, Close or Not yet, the success rate, and the sentence from RDY-07. It is on every screen with the main menu. **It shows the saved plan.** It updates when a saved input changes, and says so while it is working. Changes tried in Dream bigger or What if? don't reach it until the couple keeps them. While there are unkept changes, it starts with "Saved plan." No screen repeats that sentence. | IDEA | 1 |
+| NAV-04 | **The result stays in view.** A slim bar shows Ready, Almost ready or Not yet, the success rate, and the sentence from RDY-07. It is on every screen with the main menu. **It shows the saved plan.** It updates when a saved input changes, and says so while it is working. Changes tried in Dream bigger or What if? don't reach it until the couple keeps them. While there are unkept changes, it starts with "Saved plan." No screen repeats that sentence. | IDEA | 1 |
 
 ### Screens
 
@@ -578,7 +578,7 @@ These describe what each screen must show and do. Mockups settle the layout.
 | **Assumptions** | App-wide settings in groups, each with its value, its basis (a source or a short, plain reason; "Our own choice." when there is no other) and whether it was changed from the default; then official figures, with year and source. Says that a change affects every household. It belongs to no household, so it has no result bar, main menu or household switcher | "Back," to the screen they came from. Anyone signed in can view. Edit and restore the samples need the admin passcode. Official figures are view-only |
 
 **Key numbers,** added to the screens above as their slice is built:
-- Ready, Close or Not yet, with the success rate
+- Ready, Almost ready or Not yet, with the success rate
 - Planned and possible yearly level for each phase
 - Whether savings last in a poor market
 - The plan's last year
@@ -700,7 +700,7 @@ All are fictional. Households 5, 6 and 7 test the calculation at ages this relea
 | 1 | Sample couple, and versions with $1.5M to $4.0M | Withdrawals step down as the mortgage and pre-65 health costs end and Social Security begins |
 | 2 | Pre-tax-heavy couple, ages between 58 and 64, $3M–$5M | Large required withdrawals later; the Roth trade-off, including subsidy loss |
 | 3 | Couple who retire in 3 years, with a crash in year 1 | The portfolio falls while they still work; no negative balances; the crash lowers the odds |
-| 4 | One couple who are Close and one who are Not yet | The result, the success rate, the age when savings run out in a poor market and the plan's last year; no suggested fix or cause |
+| 4 | One couple who are Almost ready and one who are Not yet | The result, the success rate, the age when savings run out in a poor market and the plan's last year; no suggested fix or cause |
 | 5 | **Couple aged 77 with half their portfolio left,** spending within the safe rate | "That's OK." The same result whatever the starting balance was |
 | 6 | Same couple at 77, spending well above the safe rate | Off track, outside the healthy range |
 | 7 | **Couple aged 95** | The horizon still extends beyond 95; a normal rate far higher than at 57 |
@@ -725,7 +725,7 @@ All are fictional. Households 5, 6 and 7 test the calculation at ages this relea
 | 26 | Two couples with the same savings and total spending, one with no lifestyle spending | The same result. For the second, essentials alone is hidden |
 | 27 | Care for both partners, for 3 years each; then a different last year for the plan | Both are paid in the last 3 years, and the costs overlap. Care moves with the last year |
 | 28 | Homes sold before and after the last mortgage payment, and one with a loan larger than the sale brings | The loan is subtracted, then not. The cash is never below $0 |
-| 29 | Plans just above and just below 85% | Ready, and savings last in a poor market. Close, and savings run out in a poor market |
+| 29 | Plans just above and just below 85% | Ready, and savings last in a poor market. Almost ready, and savings run out in a poor market |
 | 30 | Ready couple still working, who retire a year earlier in Dream bigger, then use all the room | The first phase gets longer, and the success rate and room left fall. Then "Your plan uses all the room you have" |
 
 ### Rules that must always hold
@@ -782,7 +782,7 @@ No product decisions are open for slice 1. **Before slice 2,** settle how set-as
 
 | Version | Change |
 |---|---|
-| 1.22 | Tweaks to the 1.21 mockups, and four decisions. Screens say "Essentials" for baseline and "Shortfall" for not covered (section 1). New "First look" wording (section 9). The success rate help gives the limits. What the first year of care costs in today's dollars (SET-13). A pension or annuity has a cost-of-living adjustment in place of a yearly increase (SET-08, CAL-02). Rent names its home (SET-09). Notes on cost basis, essentials and new savings (SET-02, SET-04, SET-19). "Run simulations" stays in view (CMP-01, ENJ-11). The household's state moves to slice 2 (section 10). Questions Q-93 and Q-94 are answered |
+| 1.22 | Tweaks to the 1.21 mockups, and four decisions. Screens say "Essentials" for baseline and "Shortfall" for not covered (section 1). New "First look" wording (section 9). The success rate help gives the limits. What the first year of care costs in today's dollars (SET-13). A pension or annuity has a cost-of-living adjustment in place of a yearly increase (SET-08, CAL-02). Rent names its home (SET-09). Notes on cost basis, essentials and new savings (SET-02, SET-04, SET-19). "Run simulations" stays in view (CMP-01, ENJ-11). The household's state moves to slice 2 (section 10). The middle result is "Almost ready," or "Almost on track" for a couple who have retired, instead of "Close" (RDY-01). Questions Q-93 to Q-95 are answered |
 | 1.21 | Tweaks to the 1.20 mockups, and answers to Q-85 to Q-92. **Dream bigger** and **What if?** work out results when the couple presses "Run simulations" (ENJ-11, CMP-01). The result bar shows the saved plan until changes are kept (NAV-04). A kept earlier year becomes the retirement year, and the app asks for updated Social Security estimates (ENJ-11). Overview has the today's or future dollars switch, and What if? is in today's dollars (ENJ-08). "What can we enjoy?" shows the "First look" line and each phase's years and ages, and offers the extra in the first phase, by name, "for planning something BIG" (ENJ-01). The chart event is "Both retired" (ENJ-05). New yearly table headings (section 9). The admin settings for health and care are named (ADM-01). Care is national until a care state is chosen (SET-13). A home's first mortgage year is removed (section 10) |
 | 1.20 | Page-by-page review of the 1.19 mockups, to make every screen calmer. **Overview:** one result box, the market switch opens on Poor, major events are defined, and savings by account type moves here (RDY-05, ENJ-05, ENJ-07, ADM-03). **What can we enjoy?** opens only when the plan is Ready, and **Dream bigger** replaces "Use the extra," on the same screen, with "Room left" and retiring earlier (NAV-01, ENJ-01, ENJ-11). **What if?** keeps only real choices (CMP-02, CMP-03). **Year by year** is one table, with withdrawal, rate and account types (ENJ-04, CAL-28, CAL-38). **Long-term care is in the last years of the plan** (SET-13, CAL-39). Health costs show where they come from (SET-12). Loan balance is asked for any mortgage, and buying a next home with a mortgage is out (SET-11). Official figures stay in the spec repo and are never looked up live (ADM-02). Assumptions has no household header (NAV-01, NAV-04). Yearly amounts by default (ENJ-08). Jordan and Lee now retire in 2028. Questions Q-77 to Q-84 are answered |
 | 1.19 | The product owner's review of the mockups. **Ready is now one test, at 85%;** the 95% baseline test is shown for information only (RDY-01). **The poor market is tied to that limit,** so "Ready" means savings last even in a poor market, and poor and strong are shown as one steady return (CAL-27). "Success rate" replaces "works in 77 of 100," and "savings run out" replaces "money runs short" (RDY-05, RDY-07). Large expenses are renamed **goals,** with a $20,000 minimum (SET-20). Long-term care for each partner (SET-13). The app estimates the cash from a home sale (SET-11, CAL-37). New order for the yearly table, and every row adds up (ENJ-04, CAL-38). "Use the extra" opens What if? (ENJ-11). The custom pattern moves to the backlog (ENJ-02). A faster search for freedom income (CAL-23). Quick start asks for a household name and other income (SET-18). The menu and result bar don't show on Households (NAV-01, NAV-04) |

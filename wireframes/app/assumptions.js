@@ -78,7 +78,7 @@
     ]],
     ['readiness', 'Readiness and how long plans run', [
       one('readyOdds', 'Ready: success rate of at least', 85, percent, 'Our own choice. The poor market shown uses the same limit.', [0, 100]),
-      one('closeMargin', 'Close: within this far of the limit', 10, (v) => `${v} points`, 'Our own choice.', [0, 100]),
+      one('closeMargin', 'Almost ready: within this far of the limit', 10, (v) => `${v} points`, 'Our own choice.', [0, 100]),
       one('horizonChance', 'Share of couples whose money would need to last longer than the plan', 10, percent, 'Starting value.', [1, 100]),
       one('minimumYears', 'Shortest plan', 5, (v) => `${years(v)} ahead`, 'Our own choice.', [1, 30], whole),
     ]],

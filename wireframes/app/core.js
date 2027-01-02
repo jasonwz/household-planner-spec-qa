@@ -160,6 +160,16 @@ App.resultsNote = (plan = App.plan()) => {
   return App.edited(plan) ? '<p class="sample-note" data-testid="stale-note">Sample results, before your changes. This mockup doesn’t recalculate.</p>' : '';
 };
 
+/**
+ * The words on screen for a result (RDY-01), with their own set for a couple who have already retired.
+ * The sample figures keep their values: only what is shown changes.
+ */
+App.resultText = (result, plan = App.plan()) => {
+  const words = plan.retirementYear < plan.startYear
+    ? { Ready: 'On track', Close: 'Almost on track', 'Not yet': 'Off track' }
+    : { Close: 'Almost ready' };
+  return words[result] ?? result;
+};
 App.verdictClass = (result) => ({ Ready: 'ready', Close: 'close', 'Not yet': 'notyet' })[result] ?? 'close';
 App.verdictMark = (result) => `<span aria-hidden="true">${result === 'Ready' ? '●' : '◐'}</span>`;
 

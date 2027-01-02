@@ -30,12 +30,13 @@
   function limitsHelp() {
     const ready = App.setting('readyOdds');
     const close = ready - App.setting('closeMargin');
-    const between = close < ready ? ` Close is ${close}% to ${ready - 1}%.` : '';
-    return `Ready is ${ready}% or more.${between} Not yet is below ${close}%.`;
+    const [top, middle, bottom] = ['Ready', 'Close', 'Not yet'].map((result) => App.resultText(result));
+    const between = close < ready ? ` ${middle} is ${close}% to ${ready - 1}%.` : '';
+    return `${top} is ${ready}% or more.${between} ${bottom} is below ${close}%.`;
   }
   // "What can we enjoy?" is gray until the plan is Ready (NAV-01).
   const canEnjoy = () => App.results().sample.result === 'Ready';
-  const NOT_YET = 'Opens when your plan is Ready.';
+  const notYet = () => `Opens when your plan is ${App.resultText('Ready')}.`;
 
   // Screens that open with their own note about whose results they show.
   const RESULT_SCREENS = ['overview', 'enjoy', 'whatif', 'years'];
@@ -54,7 +55,7 @@
     return `
       <div class="result-bar ${App.verdictClass(result)}" data-testid="result-bar">
         <div class="wrap">
-          <span><span data-testid="result-saved"${App.unkept() ? '' : ' hidden'}>Saved plan · </span><strong data-testid="result-status">${App.verdictMark(result)} ${result}</strong> · <span data-testid="result-works">Success rate ${App.rate(successRatePercent)}</span>
+          <span><span data-testid="result-saved"${App.unkept() ? '' : ' hidden'}>Saved plan · </span><strong data-testid="result-status">${App.verdictMark(result)} ${App.resultText(result, household)}</strong> · <span data-testid="result-works">Success rate ${App.rate(successRatePercent)}</span>
             <button type="button" class="help-mark" data-action="success-help" aria-expanded="${!!App.ui.successHelp}" aria-label="What success rate means" data-testid="success-help-button">?</button></span>
           <span data-testid="result-poor">${App.poorLine(plan)}</span>
           <span class="explain" data-testid="success-help"${App.ui.successHelp ? '' : ' hidden'}>${help} ${limitsHelp()}</span>
@@ -69,7 +70,7 @@
   const menuItem = ([key, name], screen) => {
     if (key === 'enjoy' && !canEnjoy()) {
       return `<span class="menu-off"><button type="button" aria-disabled="true" data-action="menu-off" data-testid="menu-${key}" aria-describedby="menu-enjoy-hint">${name}</button>
-        <span class="menu-hint${App.ui.menuHint ? ' open' : ''}" role="tooltip" id="menu-enjoy-hint" data-testid="menu-enjoy-hint">${NOT_YET}</span></span>`;
+        <span class="menu-hint${App.ui.menuHint ? ' open' : ''}" role="tooltip" id="menu-enjoy-hint" data-testid="menu-enjoy-hint">${notYet()}</span></span>`;
     }
     return `<a href="#${key}" data-testid="menu-${key}"${key === screen ? ' aria-current="page"' : ''}>${name}</a>`;
   };

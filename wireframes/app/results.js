@@ -27,7 +27,7 @@
       <section class="result-box ${App.verdictClass(sample.result)}" data-testid="answer">
         <div class="headline">
           <h1 data-testid="screen-title"><small>Success rate</small> <span data-testid="answer-rate">${App.rate(sample.successRatePercent)}</span></h1>
-          <span class="badge">${App.verdictMark(sample.result)} <strong data-testid="answer-result">${sample.result}</strong></span>
+          <span class="badge">${App.verdictMark(sample.result)} <strong data-testid="answer-result">${App.resultText(sample.result, household)}</strong></span>
         </div>
         ${App.essentials(plan)}
         <p data-testid="fact-last-year"><span class="label">Plan runs to</span> <strong class="value">${plan.lastYear}</strong> <span class="detail">Ages ${ages[0]} and ${ages[1]}</span></p>
@@ -153,7 +153,7 @@
             <strong data-testid="dream-retire-year">${retire}</strong>
             ${step(1, 'later', '+', retire >= entered)}</span>` : ''}
         ${found ? `
-          <span class="${App.verdictClass(found.result)}" data-testid="dream-result">${App.verdictMark(found.result)} <strong>${found.result}</strong> · Success rate ${App.rate(found.rate)}</span>
+          <span class="${App.verdictClass(found.result)}" data-testid="dream-result">${App.verdictMark(found.result)} <strong>${App.resultText(found.result)}</strong> · Success rate ${App.rate(found.rate)}</span>
           <span data-testid="dream-room">${room()}</span>`
         : `<span data-testid="dream-not-recalculated">${NOT_RECALCULATED}</span>`}
         ${tried.waiting() ? '<span class="help" data-testid="dream-waiting">Press Run simulations to update the results.</span>' : ''}

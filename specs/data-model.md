@@ -322,4 +322,4 @@ These answers to Q-43 change no saved field or result. They move to the screen s
 
 - **Yearly table columns:** mortgage and care appear under baseline. Goals and health costs appear only in their own columns, so nothing is counted twice. The baseline heading, “Essentials” on screen, is marked *, with a note under the table (ENJ-04, section 9).
 - **Monthly view:** balances and goals are never divided by 12, on any screen (ENJ-08).
-- **"On track" and "Off track":** used only when the retirement year is before the start year (RDY-01).
+- **"On track," "Almost on track" and "Off track":** used only when the retirement year is before the start year (RDY-01).

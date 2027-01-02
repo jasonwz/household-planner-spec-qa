@@ -58,7 +58,7 @@
       return r.poor.year === plan.sample.planLastYear ? 'Savings run out in the plan’s last year' : `Savings run out at about ${r.poor.ages[older]}`;
     };
     const rows = [
-      ['result', 'Result', (r) => r.result],
+      ['result', 'Result', (r) => App.resultText(r.result)],
       ['works', 'Success rate', (r) => App.rate(r.rate)],
       ['poor', 'Poor market', poor],
     ];
