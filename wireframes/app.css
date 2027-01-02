@@ -381,6 +381,14 @@ button.line:hover { background: var(--accent-soft); }
 .column-picker button.has-change::after { content: "●"; color: #c27c0e; }
 .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; align-items: center; }
 .run-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.run-row.end { justify-content: flex-end; margin-top: 0.35rem; }
+/* Dream bigger: the title and "Run simulations" stay under the header while its inputs scroll. */
+.dream { scroll-margin-top: var(--header-h, 0px); }
+@media (min-height: 36rem) {
+  .dream .run-row { position: sticky; top: var(--header-h, 0px); z-index: 6; background: var(--card);
+    margin: -0.75rem -0.9rem 0; padding: 0.4rem 0.9rem; border-bottom: 1px solid var(--line); border-radius: 0.7rem 0.7rem 0 0; }
+  .dream .run-row h2 { margin: 0; }
+}
 .year-buttons { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .year-buttons button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .year-buttons button.changed[aria-pressed="true"] { background: #7a4d00; border-color: #7a4d00; color: #fff; }

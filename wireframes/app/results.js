@@ -170,7 +170,7 @@
     const switched = App.state.period !== 'yearly' || App.state.dollars !== 'today';
     return `
       <section class="panel dream" id="dream" data-testid="dream-panel">
-        <div class="run-row">
+        <div class="run-row" data-pinned>
           <h2>Dream bigger</h2>
           <button type="button" class="primary" data-action="dream-run" data-testid="dream-run-simulations">Run simulations</button>
         </div>

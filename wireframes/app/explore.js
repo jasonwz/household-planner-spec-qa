@@ -108,10 +108,7 @@
 
     return `
       ${App.benefitAsk(App.plan())}
-      <div class="run-row">
-        <h3 id="retire-heading">Retirement year</h3>
-        <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>
-      </div>
+      <h3 id="retire-heading">Retirement year</h3>
       <div class="year-buttons" role="group" aria-labelledby="retire-heading" data-testid="adjust-retire">
         ${years.map((y) => `<button type="button" class="${y === retire && tried.changed('retire') ? 'changed' : ''}" data-action="whatif-retire" data-value="${y}" data-testid="adjust-retire-${y}" aria-pressed="${y === retire}">${y}</button>`).join('')}
       </div>
@@ -149,6 +146,9 @@
         </section>
         <section class="panel whatif-results" data-pinned data-testid="whatif-results">
           <div id="key-numbers" aria-live="polite">${comparison(tried)}</div>
+          <div class="run-row end">
+            <button type="button" class="primary" data-action="whatif-run" data-testid="run-simulations">Run simulations</button>
+          </div>
         </section>
       </div>
       <section class="panel adjustments" data-testid="adjustments">
