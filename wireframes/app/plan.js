@@ -136,13 +136,17 @@
         detail: `Born ${person.born} · ${person.lifeTable} life table`,
         tags: person.lifeTable === 'average' ? App.tag() : '',
       })),
-      line({ testid: 'retirement-year', action: 'edit-retirement', title: 'Both retired from', detail: 'The first full year without pay from a main job', value: plan.retirementYear }),
+      line({
+        testid: 'retirement-year', action: 'edit-retirement', title: 'Both retired from', value: plan.retirementYear,
+        detail: `The first full year without pay from a main job${plan.retirementYear > plan.startYear ? `<br><span data-testid="new-savings-note">${NEW_SAVINGS_NOTE}</span>` : ''}`,
+      }),
       line({ testid: 'plan-last-year', action: 'edit-last-year', title: 'The plan’s last year', detail: `At ages ${ages[0]} and ${ages[1]}`, value: plan.lastYear }),
     ]);
   }
 
   const RETIRE_QUESTION = 'What will be the first full year you’re BOTH retired?';
   const RETIRE_NOTE = 'One of you may stop earlier. Until this year, we assume the pay still coming in covers your spending.';
+  const NEW_SAVINGS_NOTE = 'New savings before then aren’t counted. If you save more, you’ll be better off than this shows.';
 
   function retirementError(plan, year) {
     if (!Number.isInteger(year) || year < 1990) return 'Type a year, such as 2027.';
@@ -1100,7 +1104,8 @@
             <input id="born-${i}" class="year" type="number" value="${person.born}" data-change="quick" data-field="born" data-index="${i}" data-testid="quick-born-${i + 1}"></div>`).join('')}
         <div class="field wide"><label for="retire">${RETIRE_QUESTION}</label>
           <input id="retire" class="year" type="number" value="${plan.retirementYear}" data-change="quick" data-field="retire" data-testid="quick-retirement-year">
-          <p class="help">${RETIRE_NOTE}</p></div>
+          <p class="help">${RETIRE_NOTE}</p>
+          <p class="help" id="quick-new-savings" data-testid="new-savings-note"${plan.retirementYear > plan.startYear ? '' : ' hidden'}>${NEW_SAVINGS_NOTE}</p></div>
       </div>
       <p class="warn" id="quick-about-warn" data-testid="quick-about-warn">${ageWarning(plan)}</p>`;
   }
@@ -1222,6 +1227,7 @@
       document.getElementById('quick-error').textContent = error ?? '';
       if (error) return;
       plan.retirementYear = value;
+      document.getElementById('quick-new-savings').hidden = value <= plan.startYear;
     } else if (field === 'balance') {
       const account = plan.savings.find((a) => a.type === index);
       account.balance = Math.round(value / 1000) * 1000;
