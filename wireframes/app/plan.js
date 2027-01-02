@@ -812,6 +812,7 @@
         { key: 'name', label: 'Name', type: 'text', value: it.name },
         { key: 'category', label: 'Kind', type: 'select', value: it.category, options: CATEGORIES },
         { key: 'owner', label: 'Whose', type: 'select', value: String(it.owner), options: [...plan.people.map((p, i) => [String(i), p.name]), ['joint', 'Joint']] },
+        { key: 'linkedHome', label: 'Which home is it from?', type: 'select', value: plan.homes.some((h) => h.id === it.linkedHome) ? it.linkedHome : '', options: [...plan.homes.map((h) => [h.id, h.name]), ['', 'None']], help: 'The rent stops when that home is sold.', show: (v) => v.category === 'rent' },
         { key: 'amount', label: 'Amount a year', type: 'money', value: it.amount, help: 'In today’s dollars. For a pension or annuity, what its first year will pay.' },
         { key: 'first', label: 'First year', type: 'year', value: it.first },
         { key: 'last', label: 'Last year', type: 'year', value: it.last, help: 'Leave empty for the end of the plan.', show: (v) => v.category !== 'oneTime' },
@@ -829,7 +830,7 @@
         const survives = ['pension', 'annuity'].includes(v.category);
         const share = v.survivorSharePercent;
         if (survives && !(share !== null && share >= 0 && share <= 100)) return 'Type a share from 0 to 100.';
-        const next = { ...v, owner: v.owner === 'joint' ? 'joint' : Number(v.owner), survivorSharePercent: survives ? share : null };
+        const next = { ...v, owner: v.owner === 'joint' ? 'joint' : Number(v.owner), survivorSharePercent: survives ? share : null, linkedHome: (v.category === 'rent' && v.linkedHome) || null };
         if (isNew) plan.income.push({ id: plan.nextId(), ...next });
         else Object.assign(it, next);
         touch();
