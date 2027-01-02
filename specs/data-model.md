@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.21, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.22, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -40,7 +40,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
 | `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`, on create and update. Past years allowed | required | 1 | SET-19 |
-| `state` | choice | Two-letter code, 50 states and DC. Used only for state tax, from slice 2. Care has its own state (SET-13) | none | 1 | Section 10; list Added |
+| `state` | choice | Two-letter code, 50 states and DC. Used only for state tax. Care has its own state (SET-13) | none | 2 | Section 10; list Added |
 | `stateTaxRate` | percent | 0 to 15 | 0 | 2 | CAL-12; range Added |
 | `legacyAmount` | money | One total, not yearly | 0 | 1 | SET-14, section 8 |
 | `homeCountsTowardLegacy` | boolean | Main home only: the one still owned at the end of the plan | false | 1 | SET-14; the end rule is Added |
@@ -90,7 +90,7 @@ A household has 1 to 6 phases. Nothing may assume there are three (SET-06). The 
 | `claimingAge` | age | 62 to 70, as entered. Only when the household is created, not earlier than the person's age in `startYear` | 67 | 1 | SET-07, section 8 |
 | `ownHealthCostBefore65` | money | Empty means use the estimate | none | 1 | SET-12 |
 | `ownHealthCostFrom65` | money | Empty means use the estimate | none | 1 | SET-12 |
-| `benefitNeedsCheck` | boolean | Set for both people when an earlier retirement year is kept from Dream bigger or What if?. Cleared when that person’s Social Security estimate is saved. While true, the app asks for an updated estimate (see Q-93) | false | 1 | ENJ-11; the field is Added |
+| `benefitNeedsCheck` | boolean | Set for both people when an earlier retirement year is kept from Dream bigger or What if?. Cleared when that person’s Social Security estimate is saved. While true, the app asks for an updated estimate, even if the retirement year changes again. A change made in Our plan doesn’t set it | false | 1 | ENJ-11; the field is Added |
 
 ## Account
 
@@ -138,7 +138,7 @@ What if? tries one overall mix. If the couple keeps it, every account except cas
 | `firstYear` | year | As entered. Part-time work, rent, pensions and annuities count only from `retirementYear` | required | 1 | SET-08, SET-09, CAL-35; annuities Added |
 | `lastYear` | year | Empty means the plan's last year. One-time: same as `firstYear` | none | 1 | SET-09; empty is Added |
 | `linkedHome` | ref | A home. Rent only. The rent stops when that home is sold, or in `lastYear` if that is earlier | none | 1 | SET-09, section 10 |
-| `yearlyIncrease` | percent | 0 to 10. Pension and annuity only. Counted from `firstYear`, even if that is before `retirementYear` | 0 | 1 | SET-08, CAL-02; range and default Added |
+| `cola` | boolean | Pension and annuity only. A cost-of-living adjustment: if true, the amount rises with general inflation, counted from `firstYear`, even if that is before `retirementYear`. If false, it stays the same | false | 1 | SET-08, CAL-02 |
 | `taxTreatment` | choice | `ordinary`, `taxFree` | `ordinary` | 1 | SET-09; default Added |
 | `survivorSharePercent` | percent | 0 to 100. Pension and annuity only | 50 | 1 | SET-08 |
 | `on` | boolean | | true | 1 | SET-09 |
@@ -320,6 +320,6 @@ These are also calculated and not saved: the result, the success rate, the odds 
 
 These answers to Q-43 change no saved field or result. They move to the screen specs once those are written.
 
-- **Yearly table columns:** mortgage and care appear under baseline. Goals and health costs appear only in their own columns, so nothing is counted twice. The Baseline heading is marked *, with a note under the table (ENJ-04, section 9).
+- **Yearly table columns:** mortgage and care appear under baseline. Goals and health costs appear only in their own columns, so nothing is counted twice. The baseline heading, “Essentials” on screen, is marked *, with a note under the table (ENJ-04, section 9).
 - **Monthly view:** balances and goals are never divided by 12, on any screen (ENJ-08).
 - **"On track" and "Off track":** used only when the retirement year is before the start year (RDY-01).

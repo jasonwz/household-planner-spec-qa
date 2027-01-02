@@ -1,10 +1,13 @@
 # Open questions
 
-Questions about unclear or contradictory parts of the PRD (version 1.21). A person answers them. Q-01 to Q-92 are closed. Numbers are not reused.
+Questions about unclear or contradictory parts of the PRD (version 1.22). A person answers them. Q-01 to Q-93 are closed. Numbers are not reused.
 
 ## For slice 1
 
 Suggestions are only suggestions until a person answers.
 
-**Q-93. When else should the app ask for new Social Security estimates, and when should it stop?** ENJ-11 asks after an earlier year is kept, until both estimates are saved. It doesn’t say what happens if the couple then moves the year back in Our plan, when the old estimates may be right again, or whether making the year earlier in Our plan should ask too (SET-07, SET-19).
-*Suggestion:* keep asking until both are saved, and don’t ask for a change made in Our plan, where the note beside the estimate already explains it. The mockup does this.
+**Q-94. Do the CSV export’s column headings use the words on the screen?** Screens always say “Essentials” and “Shortfall” (section 1), but the PRD doesn’t say what the downloaded file’s headings say (ENJ-04).
+*Suggestion:* use the same words as the screen, so the file and the table can be compared.
+
+**Q-95. What does the success rate help say to a couple who have already retired?** Section 1 gives it as “Ready is 85% or more. Close is 75% to 84%. Not yet is below 75%,” but their results are On track, Close and Off track (RDY-01).
+*Suggestion:* use On track and Off track for them. The mockup shows only Ready and Not yet.
