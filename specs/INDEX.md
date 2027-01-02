@@ -1,6 +1,6 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.22. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.23. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
 - Only [data-model.md](data-model.md) is written and approved. The other files are planned.
@@ -8,7 +8,7 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.22. Paths s
 
 ## Slice 1
 
-72 IDs. CMP-02, CMP-03, CAL-27, CAL-28 and RDY-07 span slices 1 to 3; only their slice 1 parts belong here.
+72 IDs. CMP-02, CMP-03, CAL-27, CAL-28 and RDY-07 span slices 1 to 3, and CAL-34 and SET-11 each have a part that waits for slice 3; only their slice 1 parts belong here.
 
 | PRD ID | Topic | Main spec | Also in |
 |---|---|---|---|
@@ -98,6 +98,7 @@ Main specs are not mapped yet. These are only the IDs that the data model alread
 | FLR-01 | Turn on the income floor | Add-on | Not mapped yet | data-model.md |
 | FLR-03 | Partial floor | Add-on | Not mapped yet | data-model.md |
 | GRD-01 | Steady level and guardrail limits | 3 | Not mapped yet | data-model.md |
+| GRD-08 | Works any time later | 3 | Not mapped yet | data-model.md |
 | CAL-09 | Taxable account gains | 2 | Not mapped yet | data-model.md |
 | CAL-10 | Federal tax | 2 | Not mapped yet | data-model.md |
 | CAL-12 | State tax | 2 | Not mapped yet | data-model.md |

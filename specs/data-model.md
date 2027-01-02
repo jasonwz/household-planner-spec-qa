@@ -1,6 +1,6 @@
 # Data model
 
-**Status:** Approved. Based on PRD version 1.22, section 10. Propose changes in `specs/changes/`.
+**Status:** Approved. Based on PRD version 1.23, section 10. Propose changes in `specs/changes/`.
 
 This lists what the app saves for Release 1, and the yearly row it calculates.
 
@@ -37,7 +37,7 @@ A first or last year can be typed as a person's age. The app saves the year (sec
 | `version` | integer | 1 or more. Version of the saved format, used for upgrades | 1 | 1 | Section 11 |
 | `name` | text | A nickname | asked by quick start, which fills in “Our household”; otherwise required | 1 | SET-18, SEC-03, SEC-05 |
 | `sample` | choice | `alexAndSam`, `jordanAndLee`, `morganAndCasey`. Empty for the couple’s own households. Kept when renamed, empty on a duplicate | empty | 1 | Section 9 (samples are marked), SET-16, ADM-04; the field is Added |
-| `startYear` | year | Year 0 of the plan | the current year, or the next year from October on | 1 | CAL-34 |
+| `startYear` | year | Year 0 of the plan: the year the couple enters their balances, whatever the month. Changing a balance doesn't move it until slice 3 | the current year | 1 | Section 1, CAL-34 |
 | `balancesUpdated` | date | | set when balances are saved | 1 | Section 10 |
 | `retirementYear` | year | At most `maxWorkingYears` (Assumptions) after `startYear`, on create and update. Past years allowed | required | 1 | SET-19 |
 | `state` | choice | Two-letter code, 50 states and DC. Used only for state tax. Care has its own state (SET-13) | none | 2 | Section 10; list Added |
@@ -197,7 +197,7 @@ The yearly cost is raised by health inflation. Years before `retirementYear` are
 
 ## Assumptions
 
-One record for the whole app, editable only by an admin (ADM-01, ADM-04). Official figures and survey tables live in `reference-data/`, not here, and are view-only in the app (ADM-02). They include the health premium and its age scale, Medicare Part B, the life table, long-term care costs by state, and from later slices the tax, subsidy and required withdrawal tables. The app never looks them up live.
+One record for the whole app, editable only by an admin (ADM-01, ADM-04). Official figures and survey tables live in `reference-data/`, not here, and are view-only in the app (ADM-02). They are kept as data, separate from the code, one set for each year. A household uses the set for its `startYear`, so older sets are kept. If there is no set for that year yet, the latest one is used, with costs raised by health inflation. They include the health premium and its age scale, Medicare Part B, the life table, long-term care costs by state, and from later slices the tax, subsidy and required withdrawal tables. The app never looks them up live.
 
 The limits in this table are Added, except for `floorAge` (FLR-01). The Assumptions screen marks a value as changed when it differs from the Default column (section 9; comparing with the default is Added).
 
@@ -308,7 +308,8 @@ These are also calculated and not saved: the result, the success rate, the odds 
 - A chosen last year is kept when the couple updates their balances. If it is then less than `minimumHorizonYears` ahead, the calculation uses the minimum (RDY-02, CAL-22).
 - The age, age-gap and earliest claiming age limits are checked only when a household is created, not when it is updated later (SET-01, SET-07). The retirement year limit always applies, on create and update (SET-19).
 - Care years before `retirementYear` are not counted (CAL-39).
-- When the couple updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34). A loan balance is never raised; the app asks for it again (SET-11).
+- From slice 3 (GRD-08), when the couple comes back in a later year and updates their balances, `startYear` moves forward and the app offers to raise saved amounts, each by its own inflation type in CAL-02. Mortgage payments, pensions and annuities are not raised (CAL-34). Until then, changing a balance doesn't move `startYear`.
+- A loan balance is never raised. From slice 3, the app asks for it again when the couple updates their balances (SET-11).
 - Changing `retirementYear` moves the first and last years of part-time work by the same number of years, in either direction. No other date changes. The calculation starts rent, Social Security, pensions, annuities and Roth conversions on the date entered or in `retirementYear`, whichever is later (SET-19, SET-07, CAL-35, CAL-15; annuities Added). An earlier year chosen in Dream bigger follows the same rules. Keeping it saves it as `retirementYear`, which is then the latest year Dream bigger offers, and sets `benefitNeedsCheck` for both people (ENJ-11).
 - Test households 5, 6 and 7 in PRD section 12 skip the entry limits and go straight to the calculation.
 - Deleting a household deletes every record in it (SEC-08).
