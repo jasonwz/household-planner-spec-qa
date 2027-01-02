@@ -1,6 +1,6 @@
 # Calculation rules, slice 1
 
-**Status:** Approved. Based on PRD version 1.24. No questions are open.
+**Status:** Approved. Based on PRD version 1.25. No questions are open.
 
 This says exactly how slice 1 calculates, so that the app and every test calculator give the same answer. The aim is an answer that is right in direction, not exact to the dollar.
 

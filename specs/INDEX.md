@@ -1,9 +1,9 @@
 # Spec index
 
-Which spec file covers each PRD ID, by slice. Based on PRD version 1.24. Paths start from `specs/`.
+Which spec file covers each PRD ID, by slice. Based on PRD version 1.25. Paths start from `specs/`.
 
 - **Main spec** states the full requirement. **Also in** lists files that cover part of it.
-- Only [data-model.md](data-model.md) and [rules/slice-1.md](rules/slice-1.md) are written and approved. The other files are planned.
+- [data-model.md](data-model.md), [rules/slice-1.md](rules/slice-1.md) and the slice 1 screen files in [screens/](screens/) are approved.
 - Questions that affect these specs are in [open-questions.md](../product/open-questions.md).
 
 ## Slice 1
@@ -51,11 +51,11 @@ Which spec file covers each PRD ID, by slice. Based on PRD version 1.24. Paths s
 | CMP-04 | Same simulated markets on both sides | screens/what-if.md | rules/slice-1.md |
 | CMP-05 | Keep, save a copy or discard | screens/what-if.md | screens/what-can-we-enjoy.md |
 | CAL-34 | Timeline | rules/slice-1.md | data-model.md |
-| CAL-35 | Working years | rules/slice-1.md | data-model.md |
+| CAL-35 | Working years | rules/slice-1.md | data-model.md, screens/setup.md, screens/overview.md |
 | CAL-01 | Order of steps in each retirement year | rules/slice-1.md |  |
 | CAL-02 | Inflation | rules/slice-1.md | data-model.md |
 | CAL-03 | Spending by phase | rules/slice-1.md | data-model.md |
-| CAL-04 | Social Security claiming age | rules/slice-1.md |  |
+| CAL-04 | Social Security claiming age | rules/slice-1.md | screens/charts.md |
 | CAL-05 | Spousal benefit | rules/slice-1.md |  |
 | CAL-06 | Extra money | rules/slice-1.md | data-model.md |
 | CAL-07 | Withdrawal order | rules/slice-1.md | data-model.md |
